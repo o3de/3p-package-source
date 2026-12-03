@@ -5,34 +5,23 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 
-set(LIB_NAME "ISPCTexComp")
-set(TARGET_WITH_NAMESPACE "3rdParty::${LIB_NAME}")
-
-if (TARGET ${TARGET_WITH_NAMESPACE})
+if(TARGET 3rdParty::ispc-texture-compressor)
     return()
 endif()
 
-set(${LIB_NAME}_INCLUDE_DIR ${CMAKE_CURRENT_LIST_DIR}/${LIB_NAME}/include)
-set(${LIB_NAME}_BINARY_DIR ${CMAKE_CURRENT_LIST_DIR}/${LIB_NAME}/bin)
+find_package(ispc-texture-compressor CONFIG REQUIRED GLOBAL
+    PATHS "${CMAKE_CURRENT_LIST_DIR}/ISPCTexComp"
+    NO_DEFAULT_PATH
+)
 
-if (${PAL_PLATFORM_NAME} STREQUAL "Windows")
-    set(${LIB_NAME}_LIBRARY   ${${LIB_NAME}_BINARY_DIR}/ispc_texcomp.lib)
-else()
-    set(${LIB_NAME}_LIBRARY   ${${LIB_NAME}_BINARY_DIR}/${CMAKE_SHARED_LIBRARY_PREFIX}ispc_texcomp${CMAKE_SHARED_LIBRARY_SUFFIX})
-endif()
+set_target_properties(ispc-texture-compressor::ispc-texture-compressor PROPERTIES
+    MAP_IMPORTED_CONFIG_NOCONFIG Release
+    MAP_IMPORTED_CONFIG_PROFILE Release
+    MAP_IMPORTED_CONFIG_RELWITHDEBINFO Release
+    MAP_IMPORTED_CONFIG_MINSIZEREL Release
+)
 
-set(${LIB_NAME}_RUNTIME_DEPENDENCIES ${${LIB_NAME}_BINARY_DIR}/${CMAKE_SHARED_LIBRARY_PREFIX}ispc_texcomp${CMAKE_SHARED_LIBRARY_SUFFIX})
+add_library(3rdParty::ispc-texture-compressor ALIAS ispc-texture-compressor::ispc-texture-compressor)
+add_library(3rdParty::ISPCTexComp ALIAS ispc-texture-compressor::ispc-texture-compressor)
 
-# declare the target
-add_library(${TARGET_WITH_NAMESPACE} INTERFACE IMPORTED GLOBAL)
-
-# add include directory
-ly_target_include_system_directories(TARGET ${TARGET_WITH_NAMESPACE} INTERFACE ${${LIB_NAME}_INCLUDE_DIR})
-
-# for linking
-target_link_libraries(${TARGET_WITH_NAMESPACE} INTERFACE ${${LIB_NAME}_LIBRARY})
-
-# add runtime dependencies
-ly_add_target_files(TARGETS ${TARGET_WITH_NAMESPACE} FILES ${${LIB_NAME}_RUNTIME_DEPENDENCIES})
-
-set(${LIB_NAME}_FOUND True)
+set(ISPCTexComp_FOUND TRUE)
