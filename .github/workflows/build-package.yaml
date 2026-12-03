@@ -334,6 +334,9 @@ jobs:
         echo CMAKE_CXX_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
         echo CMAKE_C_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
 
+    - name: Install ISPC
+      uses: ispc/install-ispc-action@0716a45be158d93229d0f1847d2e4e44aaa1c825
+
     - name: Run build command
       env:
         CMAKE_GENERATOR: Ninja # ccache/sccache cannot be used as the compiler launcher under cmake if the generator is MSBuild
