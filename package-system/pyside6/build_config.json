@@ -1,9 +1,9 @@
 {
-    "src_package_url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.0-src/pyside-setup-everywhere-src-6.12.0.tar.xz",
-    "src_package_sha1": "c3bbd6a3e9802219555a0ce75ab8b72a9b667b99",
+    "src_package_url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/pyside-setup-everywhere-src-6.12.1.tar.xz",
+    "src_package_sha1": "1159903ea03f57b5181e2c2fb9fdd0d9b49337b2",
     "src_package_strip_top_level": true,
     "package_name": "pyside6",
-    "package_version": "6.12.0-py3.15-rev2",
+    "package_version": "6.12.1-py3.15-rev1",
     "package_url": "https://code.qt.io/pyside/pyside-setup.git",
     "package_license": "custom",
     "package_license_file": "LICENSES/LGPL-3.0-only.txt",
@@ -15,7 +15,7 @@
             "Windows": {
                 "depends_on_packages": [
                     ["python-3.15.2-rev1-windows", "6a923f3bf90b32f7afb72fe87832388c201db595019a7c7dcf21ebdecd7f5a02", ""],
-                    ["qt-6.12.0-rev1-windows", "4df1a82ecb02418fa1a54ce97aec1946dacfbaadffd26ad1b12e3881346f3b7f", ""]
+                    ["qt-6.12.1-rev1-windows", "d2a2d6fff9574210c6060b69bfa5a6f1441815a494bbb72c3ac4681a53ad7944", ""]
                 ],
                 "additional_download_packages": [
                     ["https://download.qt.io/development_releases/prebuilt/libclang/libclang-release_20.1.3-based-windows-vs2019_64.7z", "979a59e3ac64f2fd2722462fdec0b404788acb8b145cc8de1d123ab50192747f", "sha256"]
@@ -32,7 +32,7 @@
             "Mac-arm64": {
                 "depends_on_packages": [
                     ["python-3.15.2-rev1-mac-arm64", "46fddb442ffead5ff1282e02a29f0460122d21948078dba5bd5c06083f22f9bb", ""],
-                    ["qt-6.12.0-rev1-mac-arm64", "f3c4426f79afc79bf216404de4e12fb6c2166ca7604a737688e5f7b19e68beef", ""]
+                    ["qt-6.12.1-rev1-mac-arm64", "22d7bca068457fb19bf9dd50ef2a61aa17a4f54f53ee4ca73a9dae00cca67b2b", ""]
                 ],
                 "custom_build_cmd": [
                     "./build_mac.sh"
@@ -49,7 +49,7 @@
             "Linux": {
                 "depends_on_packages": [
                     ["python-3.15.2-rev1-linux", "b531cb8ac9acca947dbf4ecdc1552c3fdc5de3d4477c51f31f65d219e9c01fed", ""],
-                    ["qt-6.12.0-rev1-linux", "ea077eddba28edf4c803fac8e9afd4a1113d007d5fa29906e0ac3765867a6f0c", ""]
+                    ["qt-6.12.1-rev1-linux", "040415cf91fa7a229d6eb1dde84b6f75738a9fa0a2085eed9d79e7278516ef9c", ""]
                 ],
                 "custom_build_cmd": [
                     "./build_linux.sh"
@@ -64,7 +64,7 @@
             "Linux-aarch64": {
                 "depends_on_packages": [
                     ["python-3.15.2-rev1-linux-aarch64", "19d4e723ba46d1f0e7e7948f43476178fe46ce31c548b9f34ab10bb37f33bb90", ""],
-                    ["qt-6.12.0-rev1-linux-aarch64", "d73406e42939bdf4ea7d4ecbdbbcc36dadf1982412b081bd6ce68237ced0c258", ""]
+                    ["qt-6.12.1-rev1-linux-aarch64", "dab1519f4c44f055609bb3ebc40ea29e20a99abd9da459449fb38ac840209371", ""]
                 ],
                 "custom_build_cmd": [
                     "./build_linux.sh"

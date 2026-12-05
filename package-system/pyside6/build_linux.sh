@@ -53,7 +53,7 @@ export CXX="$LLVM_INSTALL_DIR/bin/clang++"
 
 cd $TEMP_FOLDER/src
 $TEMP_FOLDER/testenv/bin/python3 setup.py install \
-    --qtpaths=$TEMP_FOLDER/qt-6.12.0-rev1-$PACKAGE_SUFFIX/qt/bin/qtpaths6 \
+    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev1-$PACKAGE_SUFFIX/qt/bin/qtpaths6 \
     --ignore-git \
     --parallel=8 \
     --build-type=all \

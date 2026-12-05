@@ -68,7 +68,7 @@ set LLVM_INSTALL_DIR=%TEMP_FOLDER%\libclang-release_20.1.3-based-windows-vs2019_
 set PATH=%LLVM_INSTALL_DIR%\bin;%PATH%
 
 call %TEMP_FOLDER%\testenv\Scripts\python.exe setup.py install ^
-    --qtpaths=%TEMP_FOLDER%\qt-6.12.0-rev1-windows\qt\bin\qtpaths6.exe ^
+    --qtpaths=%TEMP_FOLDER%\qt-6.12.1-rev1-windows\qt\bin\qtpaths6.exe ^
     --ignore-git ^
     --parallel=8 ^
     --build-type=all ^
@@ -90,7 +90,7 @@ set PYTHONPATH=%TEMP_FOLDER%\testenv\Lib\site-packages
 
 ECHO Building PySide6 (Debug)
 call "%LOCAL_PYTHON_DEBUG_BIN%" setup.py build ^
-    --qtpaths=%TEMP_FOLDER%\qt-6.12.0-rev1-windows\qt\bin\qtpaths6.exe ^
+    --qtpaths=%TEMP_FOLDER%\qt-6.12.1-rev1-windows\qt\bin\qtpaths6.exe ^
     --ignore-git ^
     --parallel=8 ^
     --build-type=all ^
