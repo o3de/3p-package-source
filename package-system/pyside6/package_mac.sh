@@ -30,7 +30,7 @@ cp -r $INSTALL_SOURCE/bin/* $PACKAGE_BASE/bin
 
 echo Making shiboken6 relocatable
 LIBCLANG_ROOT="$TEMP_FOLDER/libclang-release_20.1.3-based-macos-universal/libclang"
-QT_LIBRARY_PATH="$TEMP_FOLDER/qt-6.12.0-rev1-mac-arm64/qt/lib"
+QT_LIBRARY_PATH="$TEMP_FOLDER/qt-6.12.1-rev1-mac-arm64/qt/lib"
 
 make_shiboken_relocatable() {
     local shiboken_binary=$1

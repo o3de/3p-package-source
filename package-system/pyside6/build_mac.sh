@@ -38,7 +38,7 @@ export LLVM_INSTALL_DIR="$TEMP_FOLDER/libclang-release_20.1.3-based-macos-univer
 
 cd $TEMP_FOLDER/src
 $TEMP_FOLDER/testenv/bin/python3 setup.py install \
-    --qtpaths=$TEMP_FOLDER/qt-6.12.0-rev1-mac-arm64/qt/bin/qtpaths6 \
+    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev1-mac-arm64/qt/bin/qtpaths6 \
     --macos-deployment-target=14.4 \
     --ignore-git \
     --parallel=8 \
