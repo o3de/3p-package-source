@@ -21,7 +21,9 @@ ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
         ${QT_PATH}/plugins/imageformats/qgif$<$<CONFIG:debug>:d>.dll
         ${QT_PATH}/plugins/imageformats/qicns$<$<CONFIG:debug>:d>.dll
         ${QT_PATH}/plugins/imageformats/qico$<$<CONFIG:debug>:d>.dll
+        ${QT_PATH}/plugins/imageformats/qjp2$<$<CONFIG:debug>:d>.dll
         ${QT_PATH}/plugins/imageformats/qjpeg$<$<CONFIG:debug>:d>.dll
+        ${QT_PATH}/plugins/imageformats/qmng$<$<CONFIG:debug>:d>.dll
         ${QT_PATH}/plugins/imageformats/qsvg$<$<CONFIG:debug>:d>.dll
         ${QT_PATH}/plugins/imageformats/qtga$<$<CONFIG:debug>:d>.dll
         ${QT_PATH}/plugins/imageformats/qtiff$<$<CONFIG:debug>:d>.dll

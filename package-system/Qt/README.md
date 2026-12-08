@@ -16,22 +16,24 @@ The archive is verified with SHA-1 `b54cabfd36c67f95f4578f5fe24deb9d7a78ccd4`.
 
 | Target | Package |
 | --- | --- |
-| Windows x64 | `qt-6.12.1-rev1-windows` |
-| Linux x86_64 | `qt-6.12.1-rev1-linux` |
-| Linux aarch64 | `qt-6.12.1-rev1-linux-aarch64` |
-| macOS arm64 | `qt-6.12.1-rev1-mac-arm64` |
+| Windows x64 | `qt-6.12.1-rev2-windows` |
+| Linux x86_64 | `qt-6.12.1-rev2-linux` |
+| Linux aarch64 | `qt-6.12.1-rev2-linux-aarch64` |
+| macOS arm64 | `qt-6.12.1-rev2-mac-arm64` |
 
 ## Qt 6 build contents
 
 All active targets build `qtbase`, `qtimageformats`, `qtlanguageserver`, `qtsvg`, `qttools`, `qttranslations`, and `qtwebsockets`. Linux also builds `qtwayland`. QtDeclarative and ActiveQt are explicitly skipped.
 
-The package includes the Qt Widgets libraries used by O3DE, UiTools, `moc`, `uic`, `rcc`, `lupdate`, and `lrelease`. The WebP and TIFF image plugins remain enabled. Qt Widgets Designer, JasPer, MNG, SQL, PrintSupport, and selected unused qttools applications are disabled. DBus and Wayland integration are enabled only for Linux.
+The package includes the Qt Widgets libraries used by O3DE, UiTools, `moc`, `uic`, `rcc`, `lupdate`, and `lrelease`. Qt Widgets Designer, SQL, PrintSupport, and selected unused qttools applications are disabled. DBus and Wayland integration are enabled only for Linux.
 
 Linux and macOS build one Release Qt configuration. Windows builds Debug and `RelWithDebInfo` so O3DE Debug uses ABI-compatible `d`-suffixed Qt libraries and plugins, while Profile and Release use the optimized unsuffixed build.
 
-All targets use Qt's bundled libtiff and zlib.
+All targets use Qt's bundled libjpeg-turbo, libpng, libtiff, libwebp, and zlib. The tiff reader supports 8-bit jpeg, including old-style jpeg, plus lzma, zstd, webp, and lerc.
 
-Linux uses Qt's bundled JPEG implementation to avoid a dependency on a distribution-specific `libjpeg` ABI. The CMake package requires WaylandClient development dependencies only when `PAL_TRAIT_LINUX_WINDOW_MANAGER_WAYLAND` is enabled. Wayland runtime plugins are deployed for both configurations.
+All targets include the MNG reader. JPEG 2000 uses JasPer on Linux and Windows and ImageIO on macOS. The macOS package also includes the HEIC/HEIF plugin.
+
+The CMake package requires WaylandClient development dependencies only when `PAL_TRAIT_LINUX_WINDOW_MANAGER_WAYLAND` is enabled.
 
 Qt prefixes its bundled zlib symbols so system libpng binds to the system zlib on Linux.
 
@@ -54,23 +56,23 @@ Run these commands from the `3p-package-source` repository.
 ### Windows x64
 
 ```bat
-./package.bat build qt-6.12.1-rev1-windows
+./package.bat build qt-6.12.1-rev2-windows
 ```
 
 ### Linux x86_64
 
 ```bash
-./package.sh build qt-6.12.1-rev1-linux
+./package.sh build qt-6.12.1-rev2-linux
 ```
 
 ### Linux aarch64
 
 ```bash
-./package.sh build qt-6.12.1-rev1-linux-aarch64
+./package.sh build qt-6.12.1-rev2-linux-aarch64
 ```
 
 ### macOS arm64
 
 ```bash
-./package.sh build qt-6.12.1-rev1-mac-arm64
+./package.sh build qt-6.12.1-rev2-mac-arm64
 ```

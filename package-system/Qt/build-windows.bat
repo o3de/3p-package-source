@@ -60,9 +60,11 @@ set _OPTS=-prefix %TARGET_INSTALL_ROOT% ^
     -no-feature-sql ^
     -qt-tiff ^
     -qt-zlib ^
+    -qt-libjpeg ^
+    -qt-libpng ^
     -qt-webp ^
-    -no-jasper ^
-    -no-mng ^
+    -jasper ^
+    -mng ^
     -no-feature-designer ^
     -feature-linguist ^
     -no-feature-assistant ^

@@ -38,7 +38,9 @@ ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
         ${QT_PATH}/plugins/imageformats/libqgif.so
         ${QT_PATH}/plugins/imageformats/libqicns.so
         ${QT_PATH}/plugins/imageformats/libqico.so
+        ${QT_PATH}/plugins/imageformats/libqjp2.so
         ${QT_PATH}/plugins/imageformats/libqjpeg.so
+        ${QT_PATH}/plugins/imageformats/libqmng.so
         ${QT_PATH}/plugins/imageformats/libqsvg.so
         ${QT_PATH}/plugins/imageformats/libqtga.so
         ${QT_PATH}/plugins/imageformats/libqtiff.so

@@ -6,8 +6,16 @@
     "src_package_url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/single/qt-everywhere-src-6.12.1.tar.xz",
     "src_package_sha1": "b54cabfd36c67f95f4578f5fe24deb9d7a78ccd4",
     "src_package_strip_top_level": true,
-    "patch_file": "recursion-check.patch",
-    "package_version": "6.12.1-rev1",
+    "patch_file": "qt.patch",
+    "package_version": "6.12.1-rev2",
+    "additional_download_packages": [
+        ["https://github.com/tukaani-project/xz/archive/refs/tags/v5.8.5.tar.gz", "bb8cd43164df8cc54ed3359a66a78e8805a1fed0d40c7bac04ba89fac837c4f1", "sha256"],
+        ["https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz", "289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e", "sha256"],
+        ["https://github.com/Esri/lerc/archive/refs/tags/v4.3.0.tar.gz", "28d74992e0bc0f13ecdda1dd9ca3b40b1a87009369b9ec5a599853f6f311fee7", "sha256"],
+        ["https://github.com/jasper-software/jasper/archive/refs/tags/version-4.2.9.tar.gz", "b0e5af6b54c274b9670c7e32ddbf6c802d88c896062d760267695dd0aa7014ff", "sha256"],
+        ["https://deb.debian.org/debian/pool/main/libm/libmng/libmng_2.0.3+dfsg.orig.tar.gz", "3921687ca0a25b65d845aff275c1fb8d7b18e3e791ea657a77ced076a216772b", "sha256"],
+        ["https://github.com/mm2/Little-CMS/archive/refs/tags/lcms2.20.tar.gz", "49908a4492fe7fc886517d636474bd953ebe698d38ecd3ee5862dfa308dd43ae", "sha256"]
+    ],
     "cmake_find_source": "FindQt.cmake",
     "cmake_find_target": "FindQt.cmake",
     "Platforms": {

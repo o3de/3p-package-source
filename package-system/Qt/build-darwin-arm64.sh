@@ -38,9 +38,11 @@ _OPTS="-prefix ${TARGET_INSTALL_ROOT} \
     -qt-tiff \
     -qt-zlib \
     -openssl-linked \
+    -qt-libjpeg \
+    -qt-libpng \
     -qt-webp \
     -no-jasper \
-    -no-mng \
+    -mng \
     -no-icu \
     -no-dbus \
     -no-feature-printsupport \

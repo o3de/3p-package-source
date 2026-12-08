@@ -70,9 +70,10 @@ QT_PLATFORM_OPTS="-skip qtdeclarative \
     -qt-zlib \
     -openssl-linked \
     -qt-libjpeg \
+    -qt-libpng \
     -qt-webp \
-    -no-jasper \
-    -no-mng \
+    -jasper \
+    -mng \
     -no-feature-designer \
     -feature-linguist \
     -no-feature-assistant \
