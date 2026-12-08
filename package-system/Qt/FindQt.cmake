@@ -44,7 +44,7 @@ set(QT6_COMPONENTS
     Xml
 )
 
-include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/Qt_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/Qt.cmake)
 
 list(APPEND CMAKE_PREFIX_PATH ${QT_LIB_PATH}/cmake/Qt6)
 
@@ -146,7 +146,7 @@ foreach(plugin ${QT_PLUGINS})
     add_library(3rdParty::Qt::${plugin}::Plugins INTERFACE IMPORTED GLOBAL)
     ly_add_dependencies(Qt6::${plugin} 3rdParty::Qt::${plugin}::Plugins)
 endforeach()
-include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/QtPlugin_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/QtPlugin.cmake)
 
 # MOC executable
 unset(QT_MOC_EXECUTABLE CACHE)
