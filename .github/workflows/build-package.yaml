@@ -225,6 +225,12 @@ jobs:
     - name: Update cmake/ninja
       uses: lukka/get-cmake@latest
 
+    - name: Set up Emscripten
+      if: contains(matrix.package, '-emscripten')
+      uses: emscripten-core/setup-emsdk@v16
+      with:
+        version: '7.0.1'
+
     - name: Update msbuild path
       if: ${{ !contains(matrix.package, 'qt-6') && !contains(matrix.package, 'pyside6') && runner.os == 'Windows' }} 
       uses: ilammy/msvc-dev-cmd@v1.13.0
