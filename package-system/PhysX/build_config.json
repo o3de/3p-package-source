@@ -44,9 +44,7 @@
             "linux-aarch64": "@linux-x64",
             "linux-x64": {
                 "cmake_generate_args": [
-                    "-G", "\"Ninja Multi-Config\"",
-                    "-DCMAKE_C_COMPILER=clang-14",
-                    "-DCMAKE_CXX_COMPILER=clang++-14"
+                    "-G", "\"Ninja Multi-Config\""
                 ]
             }
         },
