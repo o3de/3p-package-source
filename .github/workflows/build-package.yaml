@@ -78,7 +78,7 @@ jobs:
               fi
 
               # Determine the OS runner based on the package name
-              if [[ $PACKAGE =~ "linux-aarch64" ]]; then
+              if [[ $PACKAGE =~ "linux-aarch64" || $PACKAGE == *-linux-a64 ]]; then
                 PACKAGE_OS="ubuntu-22.04-arm"
                 echo "OS Image selected for $PACKAGE: $PACKAGE_OS"
               elif [[ $PLATFORM =~ "linux" ]]; then
