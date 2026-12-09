@@ -117,8 +117,8 @@ diff --git a/qtbase/configure.cmake b/qtbase/configure.cmake
 +        PUBLIC Qt::JpegPrivate Qt::ZlibPrivate lcms2
 +        PRIVATE Qt::Core WrapJpeg::WrapJpeg
 +    )
-+    add_library(Libmng::Libmng INTERFACE IMPORTED GLOBAL)
-+    target_link_libraries(Libmng::Libmng INTERFACE BundledMng)
++    qt_internal_disable_find_package_global_promotion(BundledMng)
++    add_library(Libmng::Libmng ALIAS BundledMng)
 +endfunction()
 +
 +qt_internal_build_image_codecs()
