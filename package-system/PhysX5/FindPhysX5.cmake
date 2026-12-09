@@ -41,11 +41,4 @@ endif()
 add_library(${TARGET_WITH_NAMESPACE} INTERFACE IMPORTED GLOBAL)
 target_link_libraries(${TARGET_WITH_NAMESPACE} INTERFACE PhysX::physx_lib)
 
-if(TARGET PhysX::PhysXGpu)
-    set(PhysX5_RUNTIME_DEPENDENCIES "$<TARGET_FILE:PhysX::PhysXGpu>")
-    if(COMMAND ly_add_target_files)
-        ly_add_target_files(TARGETS ${TARGET_WITH_NAMESPACE} FILES ${PhysX5_RUNTIME_DEPENDENCIES})
-    endif()
-endif()
-
 set(PhysX5_FOUND TRUE)
