@@ -101,18 +101,34 @@ foreach(component ${QT6_COMPONENTS})
         add_library(3rdParty::Qt::${component} ALIAS Qt6::${component})
         mark_as_advanced(Qt6${component}_DIR) # Hiding from GUI
 
-        # Qt only has debug and release, we map the configurations we use in o3de. We map all the configurations
-        # except debug to release
-        foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
-            string(TOUPPER ${conf} UCONF)
-            ly_qt_configuration_mapping(${UCONF} MAPPED_CONF)
-            set_target_properties(Qt6::${component} PROPERTIES
-                MAP_IMPORTED_CONFIG_${UCONF} ${MAPPED_CONF}
-            )
-        endforeach()
-
     endif()
 endforeach()
+
+# Map the public Qt components and the Windows entrypoint archive to the configurations provided by the bundle.
+# Qt host tools have their own configurations.
+foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
+    string(TOUPPER "${conf}" UCONF)
+    ly_qt_configuration_mapping("${UCONF}" MAPPED_CONF)
+    foreach(component IN ITEMS ${QT6_COMPONENTS} EntryPointImplementation)
+        if(TARGET Qt6::${component})
+            set_property(TARGET Qt6::${component} PROPERTY MAP_IMPORTED_CONFIG_${UCONF} "${MAPPED_CONF}")
+        endif()
+    endforeach()
+endforeach()
+
+# Qt supplies both Windows entry points.
+# Name the CRT startup routine that lld-link already selects when an executable uses Qt's entrypoint library.
+if(MSVC AND TARGET Qt6::EntryPointPrivate)
+    set(_linker_id "${CMAKE_CXX_COMPILER_LINKER_ID}")
+    if(CMAKE_VERSION VERSION_LESS "3.29")
+        if(CMAKE_LINKER MATCHES "lld-link(\\.exe)?$")
+            set(_linker_id "LLD")
+        endif()
+    endif()
+    if(_linker_id STREQUAL "LLD")
+        target_link_options(Qt6::EntryPointPrivate INTERFACE "LINKER:/ENTRY:WinMainCRTStartup")
+    endif()
+endif()
 
 # Some extra DIR variables we want to hide from GUI
 mark_as_advanced(Qt6_DIR)
