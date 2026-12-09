@@ -44,6 +44,12 @@
                     "-DANDROID_PLATFORM=29"
                 ]
             },
+            "emscripten-w32": {
+                "cmake_generate_args": [
+                    "-DCMAKE_TOOLCHAIN_FILE=buildtools/cmake/emscripten.cmake",
+                    "-DPHYSX_EMSCRIPTEN_ARCH=wasm32"
+                ]
+            },
             "linux-a64": {
                 "cmake_generate_args": []
             },
