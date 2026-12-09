@@ -11,8 +11,8 @@
     "cmake_find_target": "FindPhysX.cmake",
     "cmake_src_subfolder": "physx",
     "build_configs": ["debug", "checked", "profile", "release"],
-    "cmake_build_args_common": ["--parallel", "4"],
     "cmake_generate_args_common": [
+        "-G", "\"Ninja Multi-Config\"",
         "-DCMAKE_INSTALL_LIBDIR=lib",
         "-DPX_GENERATE_STATIC_LIBRARIES=ON",
         "-DPX_GENERATE_GPU_PROJECTS=OFF",
@@ -27,15 +27,12 @@
         "Windows": {
             "Windows": "@windows-x64",
             "windows-x64": {
-                "cmake_generate_args": [
-                    "-G", "\"Ninja Multi-Config\""
-                ]
+                "cmake_generate_args": []
             }
         },
         "Linux": {
             "android-aarch64": {
                 "cmake_generate_args": [
-                    "-G", "\"Ninja Multi-Config\"",
                     "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake\"",
                     "-DANDROID_ABI=arm64-v8a",
                     "-DANDROID_PLATFORM=29"
@@ -43,9 +40,7 @@
             },
             "linux-aarch64": "@linux-x64",
             "linux-x64": {
-                "cmake_generate_args": [
-                    "-G", "\"Ninja Multi-Config\""
-                ]
+                "cmake_generate_args": []
             }
         },
         "Darwin": {
@@ -54,29 +49,23 @@
             "Mac-arm64": "@mac-arm",
             "ios-arm": {
                 "cmake_generate_args": [
-                    "-G", "Xcode",
                     "-DCMAKE_SYSTEM_NAME=iOS",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO",
                     "-DCMAKE_OSX_SYSROOT=iphoneos",
                     "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
                 ]
             },
             "ios-simulator-arm": {
                 "cmake_generate_args": [
-                    "-G", "Xcode",
                     "-DCMAKE_SYSTEM_NAME=iOS",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO",
                     "-DCMAKE_OSX_SYSROOT=iphonesimulator",
                     "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
                 ]
             },
             "mac-arm": {
                 "cmake_generate_args": [
-                    "-G", "Xcode",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO",
                     "-DCMAKE_OSX_SYSROOT=macosx",
                     "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
                 ]
