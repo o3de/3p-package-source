@@ -6,6 +6,11 @@
 #
 #
 
+ly_add_target_files(TARGETS 3rdParty::Qt::Network::Plugins
+    FILES ${QT_PATH}/plugins/tls/libqopensslbackend.dylib
+    OUTPUT_SUBDIRECTORY tls
+)
+
 ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
     FILES ${QT_PATH}/plugins/iconengines/libqsvgicon.dylib
     OUTPUT_SUBDIRECTORY iconengines
@@ -17,6 +22,9 @@ ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
         ${QT_PATH}/plugins/imageformats/libqicns.dylib
         ${QT_PATH}/plugins/imageformats/libqico.dylib
         ${QT_PATH}/plugins/imageformats/libqjpeg.dylib
+        ${QT_PATH}/plugins/imageformats/libqmacheif.dylib
+        ${QT_PATH}/plugins/imageformats/libqmacjp2.dylib
+        ${QT_PATH}/plugins/imageformats/libqmng.dylib
         ${QT_PATH}/plugins/imageformats/libqsvg.dylib
         ${QT_PATH}/plugins/imageformats/libqtga.dylib
         ${QT_PATH}/plugins/imageformats/libqtiff.dylib

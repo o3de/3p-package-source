@@ -1,0 +1,248 @@
+Submodule qtbase contains modified content
+diff --git a/qtbase/cmake/QtPublicCMakeHelpers.cmake b/qtbase/cmake/QtPublicCMakeHelpers.cmake
+index 3074998c2c9..e22a6b79a1f 100644
+--- a/qtbase/cmake/QtPublicCMakeHelpers.cmake
++++ b/qtbase/cmake/QtPublicCMakeHelpers.cmake
+@@ -226,8 +226,19 @@ function(_qt_internal_collect_buildsystem_targets result dir)
+     if(NOT _qt_internal_collect_buildsystem_targets_inner)
+         set(${result} "")
+         set(_qt_internal_collect_buildsystem_targets_inner TRUE)
++        set(_qt_collect_visited_dirs "")
+     endif()
+ 
++    # Normalize path (important for detecting duplicates reliably)
++    get_filename_component(dir "${dir}" REALPATH)
++
++    # Stop recursion if we already visited this directory
++    if("${dir}" IN_LIST _qt_collect_visited_dirs)
++        return()
++    endif()
++
++    list(APPEND _qt_collect_visited_dirs "${dir}")
++
+     set(forward_args "")
+     if(arg_EXCLUDE)
+         set(forward_args APPEND EXCLUDE ${arg_EXCLUDE})
+diff --git a/qtbase/configure.cmake b/qtbase/configure.cmake
+--- a/qtbase/configure.cmake
++++ b/qtbase/configure.cmake
+@@ -20,3 +20,9 @@ qt_find_package(WrapSystemZLIB 1.0.8 MODULE
+ if(TARGET ZLIB::ZLIB)
+-    set_property(TARGET ZLIB::ZLIB PROPERTY IMPORTED_GLOBAL TRUE)
++    get_target_property(zlib_aliased_target ZLIB::ZLIB ALIASED_TARGET)
++    if(zlib_aliased_target)
++        set_property(TARGET ${zlib_aliased_target} PROPERTY IMPORTED_GLOBAL TRUE)
++    else()
++        set_property(TARGET ZLIB::ZLIB PROPERTY IMPORTED_GLOBAL TRUE)
++    endif()
++    unset(zlib_aliased_target)
+ endif()
+--- a/qtimageformats/src/plugins/imageformats/CMakeLists.txt
++++ b/qtimageformats/src/plugins/imageformats/CMakeLists.txt
+@@ -1,6 +1,86 @@
+ # Copyright (C) 2022 The Qt Company Ltd.
+ # SPDX-License-Identifier: BSD-3-Clause
+ 
++function(qt_internal_build_image_codecs)
++    # Build only the libraries needed by the Qt plugins. Keep Qt itself shared.
++    set(BUILD_SHARED_LIBS OFF)
++    set(BUILD_TESTING OFF)
++    set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
++    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
++    set(CMAKE_C_VISIBILITY_PRESET hidden)
++    set(CMAKE_CXX_VISIBILITY_PRESET hidden)
++    # The codec archives are extracted next to the Qt source tree.
++    get_filename_component(codec_sources "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../../../.." ABSOLUTE)
++
++    set(XZ_DOC OFF)
++    set(XZ_NLS OFF)
++    set(XZ_TOOL_XZ OFF)
++    set(XZ_TOOL_XZDEC OFF)
++    set(XZ_TOOL_LZMADEC OFF)
++    set(XZ_TOOL_LZMAINFO OFF)
++    set(lzma_source "${codec_sources}/v5.8.5.tar/xz-5.8.5")
++    add_subdirectory("${lzma_source}" xz EXCLUDE_FROM_ALL)
++    target_include_directories(liblzma INTERFACE "${lzma_source}/src/liblzma/api")
++
++    set(ZSTD_BUILD_PROGRAMS OFF)
++    set(ZSTD_BUILD_TESTS OFF)
++    set(ZSTD_BUILD_SHARED OFF)
++    set(ZSTD_BUILD_STATIC ON)
++    add_subdirectory("${codec_sources}/v1.6.0.tar/zstd-1.6.0/build/cmake" zstd EXCLUDE_FROM_ALL)
++
++    set(lerc_source "${codec_sources}/v4.3.0.tar/lerc-4.3.0")
++    add_subdirectory("${lerc_source}" lerc EXCLUDE_FROM_ALL)
++    target_include_directories(Lerc INTERFACE "${lerc_source}/src/LercLib/include")
++    target_compile_definitions(Lerc INTERFACE LERC_STATIC)
++
++    # Apple already provides JPEG 2000 through Qt's ImageIO plugin.
++    if(NOT APPLE)
++        set(JAS_ENABLE_SHARED OFF)
++        set(JAS_ENABLE_LIBJPEG OFF)
++        set(JAS_ENABLE_LIBHEIF OFF)
++        set(JAS_ENABLE_OPENGL OFF)
++        set(JAS_ENABLE_DOC OFF)
++        set(JAS_ENABLE_PROGRAMS OFF)
++        set(jasper_source "${codec_sources}/version-4.2.9.tar/jasper-version-4.2.9")
++        add_subdirectory("${jasper_source}" jasper EXCLUDE_FROM_ALL)
++        target_include_directories(libjasper INTERFACE
++            "${jasper_source}/src/libjasper/include"
++            "${CMAKE_CURRENT_BINARY_DIR}/jasper/src/libjasper/include")
++        add_library(WrapJasper::WrapJasper INTERFACE IMPORTED GLOBAL)
++        target_link_libraries(WrapJasper::WrapJasper INTERFACE libjasper)
++    endif()
++
++    # Libmng's standalone build discovers system JPEG and zlib.
++    # Use Qt's archives so both MNG and JPEG-compressed JNG can load on any target.
++    find_package(Qt6 REQUIRED COMPONENTS JpegPrivate ZlibPrivate)
++    qt_find_package(WrapJpeg MODULE)
++    set(LCMS2_BUILD_SHARED OFF)
++    set(LCMS2_BUILD_TOOLS OFF)
++    set(LCMS2_BUILD_TESTS OFF)
++    set(LCMS2_WITH_FASTFLOAT OFF)
++    set(LCMS2_WITH_THREADED_PLUGIN OFF)
++    add_subdirectory("${codec_sources}/lcms2.20.tar/Little-CMS-lcms2.20" lcms2 EXCLUDE_FROM_ALL)
++
++    set(mng_source "${codec_sources}/libmng_2.0.3+dfsg.orig.tar/libmng-2.0.3")
++    if(WIN32)
++        # The source archive Unix config would pull unistd.h into Qt zlib headers.
++        file(READ "${mng_source}/config.h" mng_config)
++        string(REPLACE "#define HAVE_UNISTD_H 1" "#undef HAVE_UNISTD_H" mng_config "${mng_config}")
++        file(CONFIGURE OUTPUT "${mng_source}/config.h" CONTENT "${mng_config}" @ONLY)
++    endif()
++    file(GLOB mng_sources CONFIGURE_DEPENDS "${mng_source}/libmng_*.c")
++    add_library(BundledMng STATIC ${mng_sources})
++    target_include_directories(BundledMng PUBLIC "${mng_source}")
++    target_link_libraries(BundledMng
++        PUBLIC Qt::JpegPrivate Qt::ZlibPrivate lcms2
++        PRIVATE Qt::Core WrapJpeg::WrapJpeg
++    )
++    qt_internal_disable_find_package_global_promotion(BundledMng)
++    add_library(Libmng::Libmng ALIAS BundledMng)
++endfunction()
++
++qt_internal_build_image_codecs()
++
+ qt_feature_module_begin(
+     NO_MODULE
+     PUBLIC_FILE "qtimageformats-config.h"
+@@ -11,11 +91,11 @@
+ 
+ add_subdirectory(tga)
+ add_subdirectory(wbmp)
++if(QT_FEATURE_webp)
++    add_subdirectory(webp)
++endif()
+ if(QT_FEATURE_tiff)
+     add_subdirectory(tiff)
+-endif()
+-if(QT_FEATURE_webp)
+-    add_subdirectory(webp)
+ endif()
+ if(APPLE)
+     add_subdirectory(macheif)
+--- a/qtimageformats/src/plugins/imageformats/webp/CMakeLists.txt
++++ b/qtimageformats/src/plugins/imageformats/webp/CMakeLists.txt
+@@ -26,7 +26,18 @@
+         WrapWebP::WrapWebP
+ )
+ 
+-qt_internal_extend_target(QWebpPlugin CONDITION NOT QT_FEATURE_system_webp
++if(NOT QT_FEATURE_system_webp)
++    add_library(BundledWebP STATIC)
++    set_target_properties(BundledWebP PROPERTIES
++        POSITION_INDEPENDENT_CODE ON
++        C_VISIBILITY_PRESET hidden
++    )
++    target_include_directories(BundledWebP INTERFACE ../../../3rdparty/libwebp/src)
++    target_link_libraries(BundledWebP PRIVATE Qt::Core)
++    target_link_libraries(QWebpPlugin PRIVATE BundledWebP)
++endif()
++
++qt_internal_extend_target(BundledWebP CONDITION NOT QT_FEATURE_system_webp
+     SOURCES
+         ../../../3rdparty/libwebp/sharpyuv/sharpyuv.c
+         ../../../3rdparty/libwebp/sharpyuv/sharpyuv_cpu.c
+@@ -205,11 +215,14 @@
+         ../../../3rdparty/libwebp/src/mux
+         ../../../3rdparty/libwebp/src/utils
+         ../../../3rdparty/libwebp/src/webp
++)
++
++qt_internal_extend_target(QWebpPlugin CONDITION NOT QT_FEATURE_system_webp
+     ATTRIBUTION_FILE_DIR_PATHS
+         ../../../3rdparty/libwebp
+ )
+ 
+-qt_internal_extend_target(QWebpPlugin CONDITION ANDROID AND NOT ANDROID_EMBEDDED AND NOT QT_FEATURE_system_webp
++qt_internal_extend_target(BundledWebP CONDITION ANDROID AND NOT ANDROID_EMBEDDED AND NOT QT_FEATURE_system_webp
+     SOURCES
+         ${CMAKE_ANDROID_NDK}/sources/android/cpufeatures/cpu-features.c
+     INCLUDE_DIRECTORIES
+@@ -231,12 +244,12 @@
+ 
+ if(NOT QT_FEATURE_system_webp)
+     if(ANDROID)
+-        qt_internal_extend_target(QWebpPlugin
++        qt_internal_extend_target(BundledWebP
+             CONDITION (CMAKE_ANDROID_ARM_NEON OR CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+             SOURCES ${neon_sources}
+         )
+     else()
+         # For universal macOS and iOS, and other platforms that support neon
+-        qt_internal_add_simd_part(QWebpPlugin SIMD neon SOURCES ${neon_sources})
++        qt_internal_add_simd_part(BundledWebP SIMD neon SOURCES ${neon_sources})
+     endif()
+ endif()
+--- a/qtimageformats/src/plugins/imageformats/tiff/CMakeLists.txt
++++ b/qtimageformats/src/plugins/imageformats/tiff/CMakeLists.txt
+@@ -109,6 +109,38 @@
+     endif()
+ endif()
+ 
++qt_internal_extend_target(QTiffPlugin CONDITION NOT QT_FEATURE_system_tiff
++    SOURCES
++        ../../../3rdparty/libtiff/libtiff/tif_lerc.c
++        ../../../3rdparty/libtiff/libtiff/tif_lzma.c
++        ../../../3rdparty/libtiff/libtiff/tif_webp.c
++        ../../../3rdparty/libtiff/libtiff/tif_zstd.c
++    DEFINES
++        LERC_SUPPORT=1
++        LZMA_SUPPORT=1
++        ZSTD_SUPPORT=1
++        WEBP_SUPPORT=1
++    LIBRARIES
++        Lerc
++        liblzma
++        libzstd_static
++        BundledWebP
++)
++
++qt_internal_extend_target(QTiffPlugin CONDITION QT_FEATURE_jpeg AND NOT QT_FEATURE_system_jpeg AND NOT QT_FEATURE_system_tiff
++    SOURCES
++        ../../../3rdparty/libtiff/libtiff/tif_jpeg_12.c
++        ../../../3rdparty/libtiff/libtiff/tif_ojpeg.c
++    DEFINES
++        HAVE_JPEGTURBO_DUAL_MODE_8_12=1
++        OJPEG_SUPPORT=1
++)
++
++if(UNIX AND NOT APPLE)
++    # Keep the embedded codec symbols private to the tiff plugin.
++    target_link_options(QTiffPlugin PRIVATE "LINKER:--exclude-libs,ALL")
++endif()
++
+ qt_internal_extend_target(QTiffPlugin CONDITION WIN32 AND NOT QT_FEATURE_system_tiff
+     SOURCES
+         ../../../3rdparty/libtiff/libtiff/tif_win32.c
+--- a/qtimageformats/src/plugins/imageformats/webp/qwebphandler.cpp
++++ b/qtimageformats/src/plugins/imageformats/webp/qwebphandler.cpp
+@@ -73,7 +73,7 @@
+     QWebpHandler *that = const_cast<QWebpHandler *>(this);
+     const int headerBytesNeeded = sizeof(WebPBitstreamFeatures);
+     QByteArray header = device()->peek(headerBytesNeeded);
+-    if (header.size() < headerBytesNeeded)
++    if (header.size() < riffHeaderSize)
+         return false;
+ 
+     // We do no random access during decoding, just a readAll() of the whole image file. So if

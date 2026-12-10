@@ -8,32 +8,34 @@
 
 ## Sources and targets
 
-The active Qt 6 packages use the official Qt 6.12.0 source archive:
+The active Qt 6 packages use the official Qt 6.12.1 source archive:
 
-`https://download.qt.io/official_releases/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz`
+`https://download.qt.io/official_releases/qt/6.12/6.12.1/single/qt-everywhere-src-6.12.1.tar.xz`
 
-The archive is verified with SHA-1 `1c80692d233922156bcd54ac1ec30099d7245f49`.
+The archive is verified with SHA-1 `b54cabfd36c67f95f4578f5fe24deb9d7a78ccd4`.
 
 | Target | Package |
 | --- | --- |
-| Windows x64 | `qt-6.12.0-rev2-windows` |
-| Linux x86_64 | `qt-6.12.0-rev3-linux` |
-| Linux aarch64 | `qt-6.12.0-rev3-linux-aarch64` |
-| macOS arm64 | `qt-6.12.0-rev2-mac-arm64` |
+| Windows x64 | `qt-6.12.1-rev4-windows` |
+| Linux x86_64 | `qt-6.12.1-rev4-linux` |
+| Linux aarch64 | `qt-6.12.1-rev4-linux-aarch64` |
+| macOS arm64 | `qt-6.12.1-rev4-mac-arm64` |
 
 ## Qt 6 build contents
 
-All active targets build `qtbase`, `qtsvg`, `qtimageformats`, `qttools`, and `qttranslations`. Linux also builds `qtwayland`. QtDeclarative and ActiveQt are explicitly skipped.
+All active targets build `qtbase`, `qtimageformats`, `qtlanguageserver`, `qtsvg`, `qttools`, `qttranslations`, and `qtwebsockets`. Linux also builds `qtwayland`. QtDeclarative and ActiveQt are explicitly skipped.
 
-The package includes the Qt Widgets libraries used by O3DE, UiTools, `moc`, `uic`, `rcc`, `lupdate`, and `lrelease`. The WebP and TIFF image plugins remain enabled. Qt Widgets Designer, JasPer, MNG, SQL, PrintSupport, and selected unused qttools applications are disabled. DBus and Wayland integration are enabled only for Linux.
+The package includes the Qt Widgets libraries used by O3DE, UiTools, `moc`, `uic`, `rcc`, `lupdate`, and `lrelease`. Qt Widgets Designer, SQL, PrintSupport, and selected unused qttools applications are disabled. DBus and Wayland integration are enabled only for Linux.
 
-Linux and macOS build one Release Qt configuration. Windows builds Debug and `RelWithDebInfo` so O3DE Debug uses ABI-compatible `d`-suffixed Qt libraries and plugins, while Profile and Release use the optimized unsuffixed build.
+All platforms build Release with detached debug symbols in `.debug` files on Linux, `.dSYM` bundles on macOS, and `.pdb` files on Windows. Windows also builds Debug so O3DE Debug uses ABI-compatible `d`-suffixed Qt libraries and plugins.
 
-The Linux builds resolve TIFF, zlib, and OpenSSL through the corresponding architecture-specific O3DE dependency packages and force Qt to use them instead of silently selecting bundled or host-system copies.
+All targets use Qt's bundled libjpeg-turbo, libpng, libtiff, libwebp, and zlib. The tiff reader supports 8-bit jpeg, including old-style jpeg, plus lzma, zstd, webp, and lerc.
 
-Linux uses Qt's bundled JPEG implementation to avoid a dependency on a distribution-specific `libjpeg` ABI. The CMake package requires WaylandClient development dependencies only when `PAL_TRAIT_LINUX_WINDOW_MANAGER_WAYLAND` is enabled. Wayland runtime plugins are deployed for both configurations.
+All targets include the MNG reader. JPEG 2000 uses JasPer on Linux and Windows and ImageIO on macOS. The macOS package also includes the HEIC/HEIF plugin.
 
-Linux hides symbols from the statically linked zlib archive in Qt libraries and plugins so system libpng cannot mix Qt's private zlib with the system copy.
+The CMake package requires WaylandClient development dependencies only when `PAL_TRAIT_LINUX_WINDOW_MANAGER_WAYLAND` is enabled.
+
+Qt prefixes its bundled zlib symbols so system libpng binds to the system zlib on Linux.
 
 QtCanvasPainter is not included. Its open-source licensing and dependency on QtDeclarative are incompatible with this package configuration.
 
@@ -41,7 +43,7 @@ QtCanvasPainter is not included. Its open-source licensing and dependency on QtD
 
 When changing build inputs without changing the Qt release, increment the package revision. When changing the upstream Qt release, update:
 
-- `src_package_url`, `src_package_sha1`, and `package_version` in `build_config.json`
+- `src_package_url`, `src_package_sha1`, and `package_version` (including platform overrides) in `build_config.json`
 - The forced Qt version in `FindQt.cmake`
 - The matching keys in each host package build list
 
@@ -54,23 +56,23 @@ Run these commands from the `3p-package-source` repository.
 ### Windows x64
 
 ```bat
-./package.bat build qt-6.12.0-rev2-windows
+./package.bat build qt-6.12.1-rev4-windows
 ```
 
 ### Linux x86_64
 
 ```bash
-./package.sh build qt-6.12.0-rev3-linux
+./package.sh build qt-6.12.1-rev4-linux
 ```
 
 ### Linux aarch64
 
 ```bash
-./package.sh build qt-6.12.0-rev3-linux-aarch64
+./package.sh build qt-6.12.1-rev4-linux-aarch64
 ```
 
 ### macOS arm64
 
 ```bash
-./package.sh build qt-6.12.0-rev2-mac-arm64
+./package.sh build qt-6.12.1-rev4-mac-arm64
 ```
