@@ -1,7 +1,7 @@
 {
-    "git_url": "https://github.com/EnterTheArcane/PhysX.git",
-    "git_tag": "o3de-physx-5.13.0",
-    "git_commit": "2927d3e64addfa027c9c1cb3cf46345e697f06cf",
+    "git_url": "https://github.com/o3de/PhysX.git",
+    "git_tag": "physx-5.13.0-o3de",
+    "git_commit": "0d6444524210346e10c7266dfdbf435b9b2fb647",
     "package_name": "PhysX",
     "package_version": "5.13.0-rev2",
     "package_url": "https://github.com/NVIDIA-Omniverse/PhysX",
