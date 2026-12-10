@@ -1,19 +1,41 @@
 #
 # Copyright (c) Contributors to the Open 3D Engine Project.
 # For complete copyright and license terms please see the LICENSE at the root of this distribution.
-# 
+#
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 #
 
 cmake_minimum_required(VERSION 3.20)
+project(OpenSSLTests LANGUAGES C)
 
-PROJECT(test_OpenSSL VERSION 1.0 LANGUAGES C)
+list(PREPEND CMAKE_MODULE_PATH "${OPENSSL_PACKAGE_ROOT}")
+find_package(OpenSSL ${EXPECTED_OPENSSL_VERSION} EXACT REQUIRED MODULE)
 
-find_package(OpenSSL)
+string(REPLACE "." ";" version_components "${EXPECTED_OPENSSL_VERSION}")
+list(GET version_components 0 expected_major)
+list(GET version_components 1 expected_minor)
+list(GET version_components 2 expected_patch)
+add_compile_definitions(
+    EXPECTED_MAJOR=${expected_major}
+    EXPECTED_MINOR=${expected_minor}
+    EXPECTED_PATCH=${expected_patch}
+)
 
-add_executable(test_OpenSSL test_OpenSSL.c)
+add_executable(OpenSSLTest main.c)
+target_link_libraries(OpenSSLTest PRIVATE OpenSSL::SSL)
+file(GENERATE
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/smoke-executable.txt"
+    CONTENT "$<TARGET_FILE:OpenSSLTest>"
+)
 
-# note that we use 3rdParty::OpenSSL here.  This will ONLY work 
-# if the O3DE version of OpenSSL is used, which is what we are testing for.
-target_link_libraries(test_OpenSSL PRIVATE 3rdParty::OpenSSL)
+if (OPENSSL_TEST_SHARED)
+    add_library(openssl_shared_smoke SHARED main.c)
+    target_link_libraries(openssl_shared_smoke PRIVATE OpenSSL::SSL)
+    target_link_options(openssl_shared_smoke PRIVATE -Wl,--no-undefined)
+endif()
+
+if (NOT CMAKE_CROSSCOMPILING)
+    enable_testing()
+    add_test(NAME package_smoke COMMAND OpenSSLTest)
+endif()
