@@ -47,10 +47,11 @@ The following keys can exist at the root level or the target-platform level:
 * git_commit            : (optional) A specific git commit to check out. This is useful for upstream repos that do not tag their releases.
 
 * src_package_url       : The download URI to retrieve the source package compressed tar from
-* src_package_sha1      : The sha1 fingerprint of the downloaded source package compressed tar for verification
+* src_package_sha1      : The SHA-1 fingerprint of the downloaded source archive
+* src_package_sha256    : The SHA-256 fingerprint of the downloaded source archive
 * src_package_strip_top_level : (optional) Extract a tar source package directly into the source folder by stripping its single top-level directory. Defaults to false.
 
-** Note: Either both git_url + git_tag/git_commit OR src_package_url + src_package_sha1 must be supplied, but not both
+** Note: Specify either git_url and git_tag (optionally git_commit), or src_package_url and exactly one archive fingerprint.
 
 * package_version       : (required) The string to describe the package version. This string is used to build the full package name.
                           This can be uniform for all platforms or can be set for a specific platform
@@ -64,8 +65,7 @@ The following keys can exist at the root level or the target-platform level:
 * cmake_find_template   : If the find*.cmake in the target package requires template processing, then this is name of the template file that is used to
                           generate the contents of the find*.cmake file in the target package.
                           * Note that either 'cmake_find_source' or 'cmake_find_template' must be declared.
-* cmake_find_target     : (required if prebuilt_source is not set) The name of the target find*.cmake file that is generated based on the template file and
-                          additional arguments (described below)
+* cmake_find_target     : (required if prebuilt_source is not set) The filename for the generated Find*.cmake module.
 
 * build_configs         : (optional) A list of configurations to build during the build process. This is available
                           to restrict building to a specific configuration rather than building all configurations
@@ -281,6 +281,7 @@ class PackageInfo(object):
         self.git_tag = _get_value("git_tag", required=False)
         self.src_package_url = _get_value("src_package_url", required=False)
         self.src_package_sha1 = _get_value("src_package_sha1", required=False)
+        self.src_package_sha256 = _get_value("src_package_sha256", required=False)
         self.src_package_strip_top_level = _get_value("src_package_strip_top_level", required=False, default=False)
 
         if not self.git_url and not self.src_package_url:
@@ -290,8 +291,8 @@ class PackageInfo(object):
 
         if self.git_url and not self.git_tag:
             raise BuildError(f"Missing 'git_tag' entry for the git repo  {self.git_url} in the build config.")
-        if self.src_package_url and not self.src_package_sha1:
-            raise BuildError(f"Missing 'src_package_sha1' entry for the source package at  {self.src_package_url} in the build config.")
+        if self.src_package_url and bool(self.src_package_sha1) == bool(self.src_package_sha256):
+            raise BuildError(f"Source archive {self.src_package_url} requires exactly one of 'src_package_sha1' or 'src_package_sha256'.")
         if type(self.src_package_strip_top_level) is not bool:
             raise BuildError("Invalid build config. 'src_package_strip_top_level' must be a boolean.")
 
@@ -650,22 +651,26 @@ class BuildInfo(object):
                             delete_folder(self.src_folder)
                             self.clone_to_local()
 
-                # Do a re-pull
-                git_pull_cmd = ['git',
-                                'pull']
-                call_result = subprocess.run(subp_args(git_pull_cmd),
-                                             shell=True,
-                                             capture_output=True,
-                                             cwd=str(self.src_folder.resolve()))
-                if call_result.returncode != 0:
-                    raise BuildError(f"Error pulling source from GitHub: {call_result.stderr.decode('UTF-8', 'ignore')}")
+                commit = self.package_info.git_commit
+                if commit:
+                    git_update_commands = [
+                        ['git', 'fetch', self.package_info.git_url, commit],
+                        ['git', 'checkout', '--detach', 'FETCH_HEAD'],
+                    ]
+                else:
+                    git_update_commands = [['git', 'pull']]
+
+                for command in git_update_commands:
+                    result = subprocess.run(command, cwd=self.src_folder, capture_output=True)
+                    if result.returncode != 0:
+                        raise BuildError(f"Error running {shlex.join(command)}: {result.stderr.decode('UTF-8', 'ignore')}")
             else:
                 self.clone_to_local()
         elif self.package_info.src_package_url:
 
             downloaded_package_file = download_and_verify(src_url=self.package_info.src_package_url,
-                                                          src_zip_hash=self.package_info.src_package_sha1,
-                                                          src_zip_hash_algorithm="sha1",
+                                                          src_zip_hash=self.package_info.src_package_sha256 or self.package_info.src_package_sha1,
+                                                          src_zip_hash_algorithm="sha256" if self.package_info.src_package_sha256 else "sha1",
                                                           target_folder=self.base_temp_folder)
             extracted_package_path = extract_package(src_package_file=downloaded_package_file,
                                                      target_folder=self.src_folder.resolve(),
@@ -979,6 +984,19 @@ class BuildInfo(object):
 
         return custom_env
 
+    def run_custom_command(self, args, env, phase):
+        if args[0] == '{python}':
+            command = [sys.executable, *(arg.format(python=sys.executable) for arg in args[1:])]
+            use_shell = False
+        else:
+            command = shlex.join(args).format(python=sys.executable)
+            use_shell = True
+
+        print(f"Executing {phase} command with working directory: {self.base_folder}")
+        result = subprocess.run(command, shell=use_shell, cwd=self.base_folder, env=env)
+        if result.returncode != 0:
+            raise BuildError(f"Error executing custom {phase} command {command}")
+
     def build_and_install_custom(self):
         """
         Build and install from source using custom commands defined by 'custom_build_cmd' and 'custom_install_cmd'
@@ -989,34 +1007,11 @@ class BuildInfo(object):
         env_to_use = self.create_custom_env()
         custom_build_cmds = self.platform_config.get('custom_build_cmd', [])
         if custom_build_cmds:
-
-            # Construct the custom build command to execute
-            full_custom_build_cmd = shlex.join(custom_build_cmds).format(python=sys.executable)
-
-            print(f"Executing command with working directory: {self.base_folder}")
-            call_result = subprocess.run(full_custom_build_cmd,
-                                         shell=True,
-                                         capture_output=False,
-                                         cwd=str(self.base_folder),
-                                         env=env_to_use)
-            if call_result.returncode != 0:
-                raise BuildError(f"Error executing custom build command {full_custom_build_cmd}")
+            self.run_custom_command(custom_build_cmds, env_to_use, 'build')
 
         custom_install_cmds = self.platform_config.get('custom_install_cmd', [])
-
         if custom_install_cmds:
-
-            # Construct the custom install command to execute
-            full_custom_install_cmd = shlex.join(custom_install_cmds).format(python=sys.executable)
-
-            print(f"Executing command with working directory: {self.base_folder}")
-            call_result = subprocess.run(full_custom_install_cmd,
-                                         shell=True,
-                                         capture_output=False,
-                                         cwd=str(self.base_folder),
-                                         env=env_to_use)
-            if call_result.returncode != 0:
-                raise BuildError(f"Error executing custom install command {full_custom_install_cmd}")
+            self.run_custom_command(custom_install_cmds, env_to_use, 'install')
 
         # Allow libraries to define a list of files to include via a json script that stores folder paths and
         # individual files in the "Install_Paths" array
@@ -1208,16 +1203,7 @@ class BuildInfo(object):
             print(f"\n\nNo tests defined, skipping test phase.")
             return
 
-        # Construct the custom build command to execute
-        full_custom_test_cmd = shlex.join(custom_test_cmd).format(python=sys.executable)
-        print(f"\n\nRunning custom test with working directory {str(self.base_folder)}")
-        call_result = subprocess.run(full_custom_test_cmd,
-                                    shell=True,
-                                    capture_output=False,
-                                    cwd=str(self.base_folder),
-                                    env=self.create_custom_env())
-        if call_result.returncode != 0:
-            raise BuildError(f"Error executing custom test command {custom_test_cmd}")
+        self.run_custom_command(custom_test_cmd, self.create_custom_env(), 'test')
 
         print(f"\n... Tests OK!")
 
