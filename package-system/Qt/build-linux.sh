@@ -87,6 +87,9 @@ QT_PLATFORM_OPTS="-skip qtdeclarative \
     -no-feature-qtplugininfo \
     -- \
     -DCMAKE_MODULE_PATH=${DOWNLOADED_PACKAGE_FOLDERS} \
+    -DFEATURE_force_debug_info=ON \
+    -DCMAKE_C_FLAGS_RELEASE_INIT=-g \
+    -DCMAKE_CXX_FLAGS_RELEASE_INIT=-g \
     -DCMAKE_INSTALL_MESSAGE=NEVER"
 BUILD_PATH="${TEMP_FOLDER}/build"
 
@@ -100,7 +103,6 @@ _OPTS="-prefix ${TARGET_INSTALL_ROOT} \
     -nomake examples \
     -nomake tests \
     -release \
-    -force-debug-info \
     -separate-debug-info \
     -c++std c++20 \
     -opensource \
@@ -122,7 +124,7 @@ then
     exit 1
 fi
 
-cmake --install . --config RelWithDebInfo
+cmake --install . --config Release
 if [ $? -ne 0 ]
 then
     echo "Failed to install Qt."

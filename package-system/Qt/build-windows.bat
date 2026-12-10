@@ -40,6 +40,8 @@ rmdir b /S /Q
 mkdir b
 cd b
 
+set "QT_RELEASE_LINKER_FLAGS=/DEBUG:FULL /INCREMENTAL:NO /OPT:REF /OPT:ICF"
+
 set _OPTS=-prefix %TARGET_INSTALL_ROOT% ^
     -submodules %QTARRAY% ^
     -skip qtdeclarative ^
@@ -49,7 +51,6 @@ set _OPTS=-prefix %TARGET_INSTALL_ROOT% ^
     -nomake tests ^
     -debug-and-release ^
     -c++std c++20 ^
-    -force-debug-info ^
     -separate-debug-info ^
     -opensource ^
     -confirm-license ^
@@ -86,6 +87,11 @@ set _OPTS=-prefix %TARGET_INSTALL_ROOT% ^
     -DQT_USE_DEFAULT_CMAKE_OPTIMIZATION_FLAGS=ON ^
     -DCMAKE_C_FLAGS_DEBUG="/MDd /O2 /Zi" ^
     -DCMAKE_CXX_FLAGS_DEBUG="/MDd /O2 /Zi" ^
+    -DCMAKE_C_FLAGS_RELEASE_INIT=/Zi ^
+    -DCMAKE_CXX_FLAGS_RELEASE_INIT=/Zi ^
+    -DCMAKE_EXE_LINKER_FLAGS_RELEASE="%QT_RELEASE_LINKER_FLAGS%" ^
+    -DCMAKE_SHARED_LINKER_FLAGS_RELEASE="%QT_RELEASE_LINKER_FLAGS%" ^
+    -DCMAKE_MODULE_LINKER_FLAGS_RELEASE="%QT_RELEASE_LINKER_FLAGS%" ^
     -DCMAKE_INSTALL_MESSAGE=NEVER
 
 cmd /c ""%QT_SOURCE_ROOT%\configure.bat" %_OPTS%" || goto FAILURE
@@ -93,7 +99,7 @@ cmd /c ""%QT_SOURCE_ROOT%\configure.bat" %_OPTS%" || goto FAILURE
 cmd /c cmake --build . --parallel || goto FAILURE
 
 cmd /c cmake --install . --config Debug || goto FAILURE
-cmd /c cmake --install . --config RelWithDebInfo || goto FAILURE
+cmd /c cmake --install . --config Release || goto FAILURE
 
 :FINISH
 exit

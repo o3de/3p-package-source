@@ -7,7 +7,7 @@
     "src_package_sha1": "b54cabfd36c67f95f4578f5fe24deb9d7a78ccd4",
     "src_package_strip_top_level": true,
     "patch_file": "qt.patch",
-    "package_version": "6.12.1-rev3",
+    "package_version": "6.12.1-rev4",
     "additional_download_packages": [
         ["https://github.com/tukaani-project/xz/archive/refs/tags/v5.8.5.tar.gz", "bb8cd43164df8cc54ed3359a66a78e8805a1fed0d40c7bac04ba89fac837c4f1", "sha256"],
         ["https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz", "289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e", "sha256"],
@@ -21,7 +21,6 @@
     "Platforms": {
         "Windows": {
             "Windows": {
-                "package_version": "6.12.1-rev2",
                 "depends_on_packages": [
                     ["OpenSSL-3.6.3-rev1-windows", "3d6aa4117ed5f5366b9bc39988b474d648418b3c0a7a2aa2a2ae8ef85c994bc2", ""]
                 ],

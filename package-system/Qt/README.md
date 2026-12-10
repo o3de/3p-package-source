@@ -16,10 +16,10 @@ The archive is verified with SHA-1 `b54cabfd36c67f95f4578f5fe24deb9d7a78ccd4`.
 
 | Target | Package |
 | --- | --- |
-| Windows x64 | `qt-6.12.1-rev2-windows` |
-| Linux x86_64 | `qt-6.12.1-rev3-linux` |
-| Linux aarch64 | `qt-6.12.1-rev3-linux-aarch64` |
-| macOS arm64 | `qt-6.12.1-rev3-mac-arm64` |
+| Windows x64 | `qt-6.12.1-rev4-windows` |
+| Linux x86_64 | `qt-6.12.1-rev4-linux` |
+| Linux aarch64 | `qt-6.12.1-rev4-linux-aarch64` |
+| macOS arm64 | `qt-6.12.1-rev4-mac-arm64` |
 
 ## Qt 6 build contents
 
@@ -27,7 +27,7 @@ All active targets build `qtbase`, `qtimageformats`, `qtlanguageserver`, `qtsvg`
 
 The package includes the Qt Widgets libraries used by O3DE, UiTools, `moc`, `uic`, `rcc`, `lupdate`, and `lrelease`. Qt Widgets Designer, SQL, PrintSupport, and selected unused qttools applications are disabled. DBus and Wayland integration are enabled only for Linux.
 
-Linux and macOS build `RelWithDebInfo` with detached symbols in `.debug` files and `.dSYM` bundles, respectively. Windows builds Debug and `RelWithDebInfo` so O3DE Debug uses ABI-compatible `d`-suffixed Qt libraries and plugins, while Profile and Release use the optimized unsuffixed build.
+All platforms build Release with detached debug symbols in `.debug` files on Linux, `.dSYM` bundles on macOS, and `.pdb` files on Windows. Windows also builds Debug so O3DE Debug uses ABI-compatible `d`-suffixed Qt libraries and plugins.
 
 All targets use Qt's bundled libjpeg-turbo, libpng, libtiff, libwebp, and zlib. The tiff reader supports 8-bit jpeg, including old-style jpeg, plus lzma, zstd, webp, and lerc.
 
@@ -56,23 +56,23 @@ Run these commands from the `3p-package-source` repository.
 ### Windows x64
 
 ```bat
-./package.bat build qt-6.12.1-rev2-windows
+./package.bat build qt-6.12.1-rev4-windows
 ```
 
 ### Linux x86_64
 
 ```bash
-./package.sh build qt-6.12.1-rev3-linux
+./package.sh build qt-6.12.1-rev4-linux
 ```
 
 ### Linux aarch64
 
 ```bash
-./package.sh build qt-6.12.1-rev3-linux-aarch64
+./package.sh build qt-6.12.1-rev4-linux-aarch64
 ```
 
 ### macOS arm64
 
 ```bash
-./package.sh build qt-6.12.1-rev3-mac-arm64
+./package.sh build qt-6.12.1-rev4-mac-arm64
 ```
