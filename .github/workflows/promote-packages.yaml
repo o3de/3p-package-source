@@ -35,7 +35,7 @@ jobs:
       - name: Download packages
         uses: dawidd6/action-download-artifact@v2.28.0
         with:
-          workflow: build-pr-packages.yaml
+          workflow: build-package.yaml
           pr: ${{ inputs.PR-num }}
           run_id: ${{ inputs.Run-id-num }}
           check_artifacts: true
@@ -109,22 +109,30 @@ jobs:
             content=$(cat "$filename")
             file=$(echo "$content" | awk -F'*' '{print $2}' | sed 's/.tar.xz//g') # *<package_name>-<version>-o3de-<rev>-<platform>.tar.xz
             hash=$(echo "$content" | awk '{print $1}') 
+            # Architecture-specific mobile and WASM packages need explicit engine associations.
+            case "$file" in
+              *-android-a64|*-android-x64|*-ios-a64|*-ios-simulator-a64|*-emscripten-w32|*-emscripten-w64) continue ;;
+            esac
             PACKAGE_NAME=$(echo "$file" | cut -d'-' -f1-2)  # Extract package name without platform
             PARTIAL_PACKAGE_NAME=$(echo "$PACKAGE_NAME" | cut -d'-' -f1)  # Extract the first part of the package name for matching            
             PLATFORM=$(echo "$file" | rev | cut -d'-' -f1 | rev)
             
             # Determine x86 or aarch64 cmake file name based on file suffix
-            if [[ $file == *linux-aarch64 ]]; then
+            if [[ $file == *-linux-aarch64 || $file == *-linux-a64 ]]; then
                 CMAKE_FILE=BuiltInPackages_linux_aarch64.cmake
                 PLATFORM=linux
-            elif [[ $file == *linux ]]; then
+            elif [[ $file == *-linux || $file == *-linux-x64 ]]; then
                 CMAKE_FILE=BuiltInPackages_linux_x86_64.cmake
-            elif [[ $file == *mac-arm64 ]]; then
+                PLATFORM=linux
+            elif [[ $file == *-mac-arm64 || $file == *-mac-a64 ]]; then
                 CMAKE_FILE=BuiltInPackages_mac_arm64.cmake
                 PLATFORM=mac
             elif [[ $file == *mac ]]; then
                 CMAKE_FILE=BuiltInPackages_mac.cmake
                 PLATFORM=mac
+            elif [[ $file == *-windows-x64 ]]; then
+                CMAKE_FILE=BuiltInPackages_windows.cmake
+                PLATFORM=windows
             else
                 CMAKE_FILE=BuiltInPackages_$PLATFORM.cmake
             fi
@@ -146,14 +154,15 @@ jobs:
             if [ $test_path -eq 0 ]; then
                 sed -i "s|ly_associate_package(PACKAGE_NAME $PARTIAL_PACKAGE_NAME-[^ ]* .*PACKAGE_HASH [a-f0-9]\{64\}|$new_line|g" "$FILE_PATH"
             else
-                echo "$new_line" >> "$FILE_PATH"
+                echo "$new_line)" >> "$FILE_PATH"
             fi
           fi
         done
         
-        echo "package_name=$PACKAGE_NAME" >> $GITHUB_ENV
+        echo "package_name=$PACKAGE_NAME" >> "$GITHUB_ENV"
     
     - name: Commit and create PR
+      if: env.package_name != ''
       uses: peter-evans/create-pull-request@v5
       with:
         token: ${{ secrets.GHA_TOKEN }}
