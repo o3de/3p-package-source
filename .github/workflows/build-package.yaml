@@ -78,7 +78,7 @@ jobs:
               fi
 
               # Determine the OS runner based on the package name
-              if [[ $PACKAGE =~ "linux-aarch64" ]]; then
+              if [[ $PACKAGE =~ "linux-aarch64" || $PACKAGE == *-linux-a64 ]]; then
                 PACKAGE_OS="ubuntu-22.04-arm"
                 echo "OS Image selected for $PACKAGE: $PACKAGE_OS"
               elif [[ $PLATFORM =~ "linux" ]]; then
@@ -333,6 +333,11 @@ jobs:
       run: |
         echo CMAKE_CXX_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
         echo CMAKE_C_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
+
+    - name: Select Xcode for OpenColorIO
+      if: matrix.os == 'macos-15' && startsWith(matrix.package, 'OpenColorIO-')
+      shell: bash
+      run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
 
     - name: Run build command
       env:
