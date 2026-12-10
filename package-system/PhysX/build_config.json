@@ -1,0 +1,86 @@
+{
+    "git_url": "https://github.com/o3de/PhysX.git",
+    "git_tag": "physx-5.13.0-o3de",
+    "git_commit": "0d6444524210346e10c7266dfdbf435b9b2fb647",
+    "package_name": "PhysX",
+    "package_version": "5.13.0-rev2",
+    "package_url": "https://github.com/NVIDIA-Omniverse/PhysX",
+    "package_license": "Apache-2.0",
+    "package_license_file": "physx/LICENSE.md",
+    "cmake_find_source": "FindPhysX.cmake",
+    "cmake_find_target": "FindPhysX.cmake",
+    "cmake_src_subfolder": "physx",
+    "build_configs": ["debug", "checked", "profile", "release"],
+    "cmake_generate_args_common": [
+        "-G", "\"Ninja Multi-Config\"",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DPX_GENERATE_STATIC_LIBRARIES=ON",
+        "-DPX_GENERATE_GPU_PROJECTS=OFF",
+        "-DPX_GENERATE_GPU_PROJECTS_ONLY=OFF",
+        "-DPX_GENERATE_GPU_STATIC_LIBRARIES=OFF",
+        "-DPX_BUILDSNIPPETS=OFF",
+        "-DPX_BUILDPVDRUNTIME=ON",
+        "-DNV_USE_STATIC_WINCRT=OFF",
+        "-DNV_USE_DEBUG_WINCRT=ON"
+    ],
+    "Platforms": {
+        "Windows": {
+            "windows-x64": {
+                "cmake_generate_args": []
+            }
+        },
+        "Linux": {
+            "android-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake\"",
+                    "-DANDROID_ABI=arm64-v8a",
+                    "-DANDROID_PLATFORM=29"
+                ]
+            },
+            "android-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake\"",
+                    "-DANDROID_ABI=x86_64",
+                    "-DANDROID_PLATFORM=29"
+                ]
+            },
+            "emscripten-w32": {
+                "cmake_generate_args": [
+                    "-DCMAKE_TOOLCHAIN_FILE=buildtools/cmake/emscripten.cmake",
+                    "-DPHYSX_EMSCRIPTEN_ARCH=wasm32"
+                ]
+            },
+            "linux-a64": {
+                "cmake_generate_args": []
+            },
+            "linux-x64": {
+                "cmake_generate_args": []
+            }
+        },
+        "Darwin": {
+            "ios-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphoneos",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
+                ]
+            },
+            "ios-simulator-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphonesimulator",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
+                ]
+            },
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=macosx",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ]
+            }
+        }
+    }
+}
