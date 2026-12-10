@@ -78,7 +78,7 @@ jobs:
               fi
 
               # Determine the OS runner based on the package name
-              if [[ $PACKAGE =~ "linux-aarch64" ]]; then
+              if [[ $PLATFORM == linux-aarch64 || $PACKAGE == *-linux-aarch64 || $PACKAGE == *-linux-a64 ]]; then
                 PACKAGE_OS="ubuntu-22.04-arm"
                 echo "OS Image selected for $PACKAGE: $PACKAGE_OS"
               elif [[ $PLATFORM =~ "linux" ]]; then
@@ -121,7 +121,7 @@ jobs:
         echo $JSON
 
         # Set output
-        echo "matrix=$( echo "$JSON" )" >> $GITHUB_OUTPUT
+        echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
 
   validate-changes:
     if: needs.detect-changes.outputs.matrix != '{"include":[]}'
@@ -163,6 +163,8 @@ jobs:
       fail-fast: false
       matrix: ${{fromJson(needs.detect-changes.outputs.matrix)}}
     runs-on: ${{ matrix.os }}
+    env:
+      ANDROID_NDK_VERSION: '30.0.16248370'
 
     steps:
     - name: Configure
@@ -240,52 +242,78 @@ jobs:
       uses: ilammy/msvc-dev-cmd@v1.13.0
       with:
         toolset: 14.29
+    - name: Set up Emscripten
+      if: contains(matrix.package, '-emscripten')
+      uses: emscripten-core/setup-emsdk@v16
+      with:
+        version: '7.0.1'
+
+    - name: Install NASM on Windows
+      if: runner.os == 'Windows' && startsWith(matrix.package, 'OpenSSL-')
+      shell: pwsh
+      run: |
+        choco install nasm --no-progress -y
+        if ($LASTEXITCODE -ne 0) {
+          exit $LASTEXITCODE
+        }
+        "$env:ProgramFiles/NASM" >> $env:GITHUB_PATH
+
     - name: Install nasm on macos
       if: runner.os == 'macOS'
       run: |
         brew install nasm patchelf
 
-    - name: Setup NDK
-      env:
-        ANDROID_NDK_VERSION: 25.1.8937393
-      if: runner.os == 'Windows'
+    - name: Set up Android NDK on Windows
+      if: runner.os == 'Windows' && contains(matrix.package, '-android')
+      shell: pwsh
       run: |
-        $sdkPath = if ($env:ANDROID_HOME) {
-              $env:ANDROID_HOME
-          } else {
-              "$env:LOCALAPPDATA\Android\Sdk"
-          }
-          
-        # Remove versioned NDK directories
-        if (Test-Path "$sdkPath\ndk") {
-            Get-ChildItem "$sdkPath\ndk" -Directory |
-            Where-Object { $_.Name -match '^\d' } |
-            ForEach-Object {
-                Remove-Item $_.FullName -Recurse -Force
-                Write-Host "Removed NDK version: $($_.Name)" -ForegroundColor Green
-            }
+        $sdkRoot = $env:ANDROID_HOME
+        if (-not $sdkRoot) {
+          $sdkRoot = Join-Path $env:LOCALAPPDATA 'Android/Sdk'
         }
 
-        # Install NDK version based on ANDROID_NDK_VERSION
-        if ($env:ANDROID_NDK_VERSION) {
-          $sdkmanager = "$sdkPath\cmdline-tools\latest\bin\sdkmanager.bat"
-          if (-not (Test-Path $sdkmanager)) {
-              $sdkmanager = "$sdkPath\tools\bin\sdkmanager.bat"
+        $ndkRoot = Join-Path $sdkRoot "ndk/$env:ANDROID_NDK_VERSION"
+        $toolchain = Join-Path $ndkRoot 'build/cmake/android.toolchain.cmake'
+        if (-not (Test-Path -LiteralPath $toolchain -PathType Leaf)) {
+          $sdkmanager = Join-Path $sdkRoot 'cmdline-tools/latest/bin/sdkmanager.bat'
+          if (-not (Test-Path -LiteralPath $sdkmanager -PathType Leaf)) {
+            $sdkmanager = Join-Path $sdkRoot 'tools/bin/sdkmanager.bat'
           }
-          if (Test-Path $sdkmanager) {
-              Write-Host "Installing NDK version $env:ANDROID_NDK_VERSION..." -ForegroundColor Yellow
-              & $sdkmanager --install "ndk;$env:ANDROID_NDK_VERSION" --channel=0
-          } else {
-              Write-Host "sdkmanager not found. Cannot install NDK." -ForegroundColor Red
-              exit 1
+          # Keep the package ID quoted through the batch wrapper.
+          & $sdkmanager "--sdk_root=$sdkRoot" --install ('"ndk;{0}"' -f $env:ANDROID_NDK_VERSION)
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          if (-not (Test-Path -LiteralPath $toolchain -PathType Leaf)) {
+            throw "Android NDK toolchain was not installed at $toolchain"
           }
         }
 
-        # Set NDK folder path in the env vars
-        $ndkRoot = "$sdkPath\ndk\$env:ANDROID_NDK_VERSION"
-        echo ANDROID_NDK=$ndkRoot >> $env:GITHUB_ENV
-        echo ANDROID_NDK_HOME=$ndkRoot >> $env:GITHUB_ENV
-        echo ANDROID_NDK_ROOT=$ndkRoot >> $env:GITHUB_ENV
+        "ANDROID_NDK=$ndkRoot" >> $env:GITHUB_ENV
+        "ANDROID_NDK_HOME=$ndkRoot" >> $env:GITHUB_ENV
+        "ANDROID_NDK_ROOT=$ndkRoot" >> $env:GITHUB_ENV
+        "ANDROID_NDK_LATEST_HOME=$ndkRoot" >> $env:GITHUB_ENV
+
+    - name: Set up Android NDK on Linux x64
+      if: runner.os == 'Linux' && runner.arch == 'X64' && contains(matrix.package, '-android')
+      shell: bash
+      run: |
+        ndk_root="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+        toolchain="$ndk_root/build/cmake/android.toolchain.cmake"
+        if [[ ! -f "$toolchain" ]]; then
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install "ndk;$ANDROID_NDK_VERSION"
+          if [[ ! -f "$toolchain" ]]; then
+            echo "Android NDK toolchain was not installed at $toolchain" >&2
+            exit 1
+          fi
+        fi
+
+        {
+          echo "ANDROID_NDK=$ndk_root"
+          echo "ANDROID_NDK_HOME=$ndk_root"
+          echo "ANDROID_NDK_ROOT=$ndk_root"
+          echo "ANDROID_NDK_LATEST_HOME=$ndk_root"
+        } >> "$GITHUB_ENV"
 
     - name: Install clang/gcc
       if: runner.os == 'Linux'
@@ -333,6 +361,10 @@ jobs:
       run: |
         echo CMAKE_CXX_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
         echo CMAKE_C_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
+
+    - name: Install ISPC
+      if: startsWith(matrix.package, 'ISPCTexComp-')
+      uses: ispc/install-ispc-action@0716a45be158d93229d0f1847d2e4e44aaa1c825
 
     - name: Run build command
       env:
