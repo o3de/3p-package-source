@@ -1,0 +1,97 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -181,7 +181,7 @@
+ 
+ # -------------------------------------------------------------------
+ # Files and folders naming
+-set(CMAKE_DEBUG_POSTFIX _debug)
++set(CMAKE_DEBUG_POSTFIX _d)
+ 
+ if (NOT DEFINED TBB_OUTPUT_DIR_BASE)
+     if (MSVC)
+@@ -342,6 +342,7 @@
+                 DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
+                 COMPONENT devel)
+ 
++        install(FILES "third-party-programs.txt" DESTINATION .)
+         install(FILES "README.md"
+                 DESTINATION ${CMAKE_INSTALL_DOCDIR}
+                 COMPONENT devel)
+--- a/src/tbb/CMakeLists.txt
++++ b/src/tbb/CMakeLists.txt
+@@ -52,7 +52,6 @@
+ 
+ if (WIN32)
+     target_sources(tbb PRIVATE tbb.rc)
+-    set_target_properties(tbb PROPERTIES OUTPUT_NAME "tbb${TBB_BINARY_VERSION}")
+ endif()
+ 
+ if (EMSCRIPTEN)
+@@ -100,8 +99,6 @@
+ # Avoid use of target_link_libraries here as it changes /DEF option to \DEF on Windows.
+ set_target_properties(tbb PROPERTIES
+     DEFINE_SYMBOL ""
+-    VERSION ${TBB_BINARY_VERSION}.${TBB_BINARY_MINOR_VERSION}
+-    SOVERSION ${TBB_BINARY_VERSION}
+     BUILD_RPATH_USE_ORIGIN TRUE
+     BUILD_RPATH $ORIGIN
+ )
+@@ -160,7 +157,6 @@
+ if(TBB_BUILD_APPLE_FRAMEWORKS)
+     set_target_properties(tbb PROPERTIES
+         FRAMEWORK TRUE
+-        FRAMEWORK_VERSION ${TBB_BINARY_VERSION}.${TBB_BINARY_MINOR_VERSION}
+         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER com.intel.tbb
+         MACOSX_FRAMEWORK_IDENTIFIER com.intel.tbb
+         MACOSX_FRAMEWORK_BUNDLE_VERSION ${TBB_BINARY_VERSION}.${TBB_BINARY_MINOR_VERSION}
+@@ -170,25 +166,6 @@
+ tbb_install_target(tbb)
+ 
+ if (TBB_INSTALL)
+-    if (MSVC)
+-        # Create a copy of target linker file (tbb<ver>[_debug].lib) with legacy name (tbb[_debug].lib)
+-        # to support previous user experience for linkage.
+-        install(FILES
+-                $<TARGET_LINKER_FILE:tbb>
+-                DESTINATION ${CMAKE_INSTALL_LIBDIR}
+-                CONFIGURATIONS RelWithDebInfo Release MinSizeRel
+-                RENAME tbb.lib
+-                COMPONENT devel
+-        )
+-
+-        install(FILES
+-                $<TARGET_LINKER_FILE:tbb>
+-                DESTINATION ${CMAKE_INSTALL_LIBDIR}
+-                CONFIGURATIONS Debug
+-                RENAME tbb_debug.lib
+-                COMPONENT devel
+-        )
+-    endif()
+     if(TBB_LINUX_SEPARATE_DBG)
+         install(FILES
+                 $<TARGET_FILE:tbb>.dbg
+@@ -198,10 +175,6 @@
+     endif()
+     set(_tbb_pc_lib_name tbb)
+ 
+-    if (WIN32)
+-        set(_tbb_pc_lib_name ${_tbb_pc_lib_name}${TBB_BINARY_VERSION})
+-    endif()
+-
+     if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+         set(TBB_PC_NAME tbb)
+     else()
+--- a/include/oneapi/tbb/detail/_config.h
++++ b/include/oneapi/tbb/detail/_config.h
+@@ -364,9 +364,9 @@
+ #if _MSC_VER
+     #if !__TBB_NO_IMPLICIT_LINKAGE
+         #ifdef _DEBUG
+-            #pragma comment(lib, "tbb12_debug.lib")
++            #pragma comment(lib, "tbb_d.lib")
+         #else
+-            #pragma comment(lib, "tbb12.lib")
++            #pragma comment(lib, "tbb.lib")
+         #endif
+     #endif
+ #endif

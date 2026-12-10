@@ -1,0 +1,117 @@
+{
+    "src_package_url": "https://github.com/uxlfoundation/oneTBB/archive/refs/tags/v2023.2.0.tar.gz",
+    "src_package_sha1": "710725647f709e7bd530a8023073d17206bb0d39",
+    "src_package_strip_top_level": true,
+    "package_name": "oneTBB",
+    "package_version": "2023.2.0-rev1",
+    "package_url": "https://uxlfoundation.github.io/oneTBB/",
+    "package_license": "Apache-2.0",
+    "package_license_file": "LICENSE.txt",
+    "patch_file": "package.patch",
+    "cmake_find_source": "FindTBB.cmake",
+    "cmake_find_target": [
+        "FindTBB.cmake",
+        "FindoneTBB.cmake"
+    ],
+    "build_configs": [
+        "Release"
+    ],
+    "cmake_generate_args_common": [
+        "-GNinja",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DBUILD_SHARED_LIBS=ON",
+        "-DTBB_TEST=OFF",
+        "-DTBB_EXAMPLES=OFF",
+        "-DTBB_STRICT=OFF",
+        "-DTBBMALLOC_BUILD=OFF",
+        "-DTBBMALLOC_PROXY_BUILD=OFF",
+        "-DTBB_DISABLE_HWLOC_AUTOMATIC_SEARCH=ON",
+        "-DTCM_BUILD=OFF"
+    ],
+    "cmake_build_args_common": [],
+    "cmake_install_filter": [
+        "LICENSE.txt",
+        "third-party-programs.txt",
+        "include/*",
+        "lib/cmake/TBB/*.cmake",
+        "lib/libtbb.so",
+        "lib/libtbb.dylib",
+        "lib/tbb.framework/*",
+        "lib/tbb*.lib",
+        "bin/tbb*.dll"
+    ],
+    "Platforms": {
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Debug",
+                    "Release"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug"
+                ],
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            }
+        },
+        "Linux": {
+            "linux-x64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            },
+            "linux-a64": "@linux-x64",
+            "android-a64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}/build/cmake/android.toolchain.cmake\"",
+                    "-DANDROID_PLATFORM=24",
+                    "-DANDROID_ABI=arm64-v8a",
+                    "-DANDROID_STL=c++_shared",
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+                ]
+            },
+            "android-x64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}/build/cmake/android.toolchain.cmake\"",
+                    "-DANDROID_PLATFORM=24",
+                    "-DANDROID_ABI=x86_64",
+                    "-DANDROID_STL=c++_shared",
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+                ]
+            }
+        },
+        "Darwin": {
+            "mac-a64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ]
+            },
+            "ios-a64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphoneos",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0",
+                    "-DTBB_BUILD_APPLE_FRAMEWORKS=ON"
+                ]
+            },
+            "ios-simulator-a64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphonesimulator",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0",
+                    "-DTBB_BUILD_APPLE_FRAMEWORKS=ON"
+                ]
+            }
+        }
+    }
+}
