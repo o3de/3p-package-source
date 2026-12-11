@@ -82,7 +82,7 @@ def test_package(target: str, temp_dir: Path, package_root: Path) -> None:
     recipe = json.loads((RECIPE_DIR / "build_config.json").read_text(encoding="utf-8"))
     version = recipe["package_version"].split("-")[0]
     is_windows = target.startswith("windows-")
-    is_cross_build = target.startswith(("ios-", "android-"))
+    can_run_tests = not target.startswith(("ios-", "android-"))
     is_elf_target = target.startswith(("linux-", "android-"))
 
     configure_options = [
@@ -101,7 +101,7 @@ def test_package(target: str, temp_dir: Path, package_root: Path) -> None:
                 f"-DCMAKE_OSX_DEPLOYMENT_TARGET={minimum_version}",
             ]
         )
-        if is_cross_build:
+        if target.startswith("ios-"):
             configure_options.append("-DCMAKE_SYSTEM_NAME=iOS")
 
     if target in ANDROID_ABIS:
@@ -112,6 +112,21 @@ def test_package(target: str, temp_dir: Path, package_root: Path) -> None:
                 f"-DCMAKE_TOOLCHAIN_FILE={toolchain.as_posix()}",
                 f"-DANDROID_ABI={ANDROID_ABIS[target]}",
                 f"-DANDROID_PLATFORM=android-{ANDROID_API}",
+            ]
+        )
+
+    if target.startswith("emscripten-w"):
+        arch_flag = f"-m{target.removeprefix('emscripten-w')}"
+        emsdk = Path(os.environ["EMSDK"]).resolve()
+        toolchain = (
+            emsdk / "upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+        )
+        node = Path(os.environ["EMSDK_NODE"]).resolve()
+        configure_options.extend(
+            [
+                f"-DCMAKE_TOOLCHAIN_FILE={toolchain.as_posix()}",
+                f"-DCMAKE_CROSSCOMPILING_EMULATOR={node.as_posix()}",
+                f"-DCMAKE_C_FLAGS={arch_flag}",
             ]
         )
 
@@ -133,7 +148,7 @@ def test_package(target: str, temp_dir: Path, package_root: Path) -> None:
         subprocess.run(configure_command, check=True)
         subprocess.run(["cmake", "--build", smoke_dir], check=True)
 
-        if not is_cross_build:
+        if can_run_tests:
             subprocess.run(
                 ["ctest", "--test-dir", smoke_dir, "--output-on-failure"], check=True
             )

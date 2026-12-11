@@ -225,6 +225,12 @@ jobs:
     - name: Update cmake/ninja
       uses: lukka/get-cmake@latest
 
+    - name: Setup Emscripten
+      if: runner.os == 'Linux'
+      uses: emscripten-core/setup-emsdk@v16
+      with:
+        version: "7.0.1"
+
     - name: Install ATL for VS 2019
       if: ${{ contains(matrix.package, 'DirectXShaderCompilerDxc') && runner.os == 'Windows' }} 
       shell: cmd

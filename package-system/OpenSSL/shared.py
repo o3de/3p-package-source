@@ -9,6 +9,8 @@
 CONFIGURE_TARGETS = {
     "android-a64": "android-arm64",
     "android-x64": "android-x86_64",
+    "emscripten-w32": "linux-generic32",
+    "emscripten-w64": "linux-generic64",
     "ios-a64": "ios64-xcrun",
     "ios-simulator-a64": "iossimulator-arm64-xcrun",
     "linux-a64": "linux-aarch64",

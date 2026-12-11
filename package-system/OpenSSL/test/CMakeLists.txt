@@ -35,7 +35,7 @@ if (OPENSSL_TEST_SHARED)
     target_link_options(openssl_shared_smoke PRIVATE -Wl,--no-undefined)
 endif()
 
-if (NOT CMAKE_CROSSCOMPILING)
+if (NOT CMAKE_CROSSCOMPILING OR EMSCRIPTEN)
     enable_testing()
     add_test(NAME package_smoke COMMAND OpenSSLTest)
 endif()

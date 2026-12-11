@@ -21,7 +21,8 @@ def build(target: str, temp_dir: Path, install_dir: Path) -> None:
     source_dir = temp_dir / "src"
     build_dir = temp_dir / "build"
     is_windows = target.startswith("windows-")
-    is_cross_build = target.startswith(("ios-", "android-"))
+    is_emscripten = target.startswith("emscripten-w")
+    is_cross_build = is_emscripten or target.startswith(("ios-", "android-"))
 
     jobs = str(os.cpu_count() or 1)
     make = ["nmake", "/NOLOGO"] if is_windows else ["make"]
@@ -43,6 +44,11 @@ def build(target: str, temp_dir: Path, install_dir: Path) -> None:
         configure_options.extend(["--prefix=/usr/local", "--openssldir=/etc/ssl"])
     if is_cross_build:
         configure_options.append("no-apps")
+
+    if is_emscripten:
+        arch_flag = f"-m{target.removeprefix('emscripten-w')}"
+        build_env.update(CC="emcc", CXX="em++", AR="emar", RANLIB="emranlib")
+        configure_options.extend(["no-asm", "no-dso", "no-tests", arch_flag])
 
     if target in APPLE_TARGETS:
         sdk, minimum_version, _ = APPLE_TARGETS[target]

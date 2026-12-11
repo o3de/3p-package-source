@@ -53,6 +53,8 @@ endif()
 set(_openssl_crypto_dependencies "")
 if (WIN32)
     set(_openssl_crypto_dependencies ws2_32 gdi32 advapi32 crypt32 user32)
+elseif (EMSCRIPTEN)
+    set(_openssl_crypto_dependencies -pthread)
 elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
     find_package(Threads REQUIRED)
     set(_openssl_crypto_dependencies ${CMAKE_THREAD_LIBS_INIT} ${CMAKE_DL_LIBS})
@@ -76,6 +78,10 @@ if (NOT TARGET 3rdParty::OpenSSL)
 
     target_link_libraries(OpenSSL::Crypto INTERFACE ${_openssl_crypto_dependencies})
     target_link_libraries(OpenSSL::SSL INTERFACE OpenSSL::Crypto)
+
+    if (EMSCRIPTEN)
+        target_compile_options(OpenSSL::Crypto INTERFACE -pthread)
+    endif()
 
     foreach(_openssl_target IN ITEMS OpenSSL::SSL OpenSSL::Crypto)
         target_include_directories(

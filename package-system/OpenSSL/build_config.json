@@ -61,6 +61,30 @@
                     "android-x64"
                 ]
             },
+            "emscripten-w32": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "emscripten-w32"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "emscripten-w32"
+                ]
+            },
+            "emscripten-w64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "emscripten-w64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "emscripten-w64"
+                ]
+            },
             "linux-a64": {
                 "custom_build_cmd": [
                     "{python}",
