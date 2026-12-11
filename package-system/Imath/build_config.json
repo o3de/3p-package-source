@@ -1,7 +1,7 @@
 {
-    "src_package_url": "https://github.com/AcademySoftwareFoundation/Imath/archive/5f27ba266d3ea1565e912570c30b5eafc89959f1.tar.gz",
-    "src_package_sha1": "3aae6eb8c79013635dc7a2825e2a4dd6b4d37050",
-    "src_package_strip_top_level": true,
+    "git_url": "https://github.com/AcademySoftwareFoundation/Imath.git",
+    "git_tag": "v3.2.3",
+    "git_commit": "5f27ba266d3ea1565e912570c30b5eafc89959f1",
     "package_name": "Imath",
     "package_version": "3.2.3-rev1",
     "package_url": "https://imath.readthedocs.io",
@@ -22,9 +22,9 @@
         "-DPYTHON=OFF",
         "-DPYBIND11=OFF",
         "-DBUILD_WEBSITE=OFF",
-        "-DIMATH_INSTALL_PKG_CONFIG=OFF"
+        "-DIMATH_INSTALL_PKG_CONFIG=OFF",
+        "-DCMAKE_DEBUG_POSTFIX=_d"
     ],
-    "cmake_build_args_common": [],
     "cmake_install_filter": [
         "LICENSE.md",
         "include/Imath/*",
@@ -33,68 +33,39 @@
         "lib/*.lib"
     ],
     "Platforms": {
+        "Darwin": {
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ]
+            }
+        },
+        "Linux": {
+            "linux-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            },
+            "linux-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            }
+        },
         "Windows": {
             "windows-x64": {
                 "build_configs": [
                     "Debug",
                     "Release"
                 ],
-                "cmake_single_config": true,
-                "clean_between_configurations": true
-            }
-        },
-        "Linux": {
-            "linux-x64": {
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug"
+                ],
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release"
-                ]
-            },
-            "linux-a64": "@linux-x64",
-            "android-a64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}/build/cmake/android.toolchain.cmake\"",
-                    "-DANDROID_PLATFORM=24",
-                    "-DANDROID_ABI=arm64-v8a",
-                    "-DANDROID_STL=c++_shared",
-                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
-                ]
-            },
-            "android-x64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}/build/cmake/android.toolchain.cmake\"",
-                    "-DANDROID_PLATFORM=24",
-                    "-DANDROID_ABI=x86_64",
-                    "-DANDROID_STL=c++_shared",
-                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
-                ]
-            }
-        },
-        "Darwin": {
-            "mac-a64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
-                ]
-            },
-            "ios-a64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_SYSTEM_NAME=iOS",
-                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_OSX_SYSROOT=iphoneos",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
-                ]
-            },
-            "ios-simulator-a64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_SYSTEM_NAME=iOS",
-                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_OSX_SYSROOT=iphonesimulator",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
                 ]
             }
         }

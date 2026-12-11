@@ -24,7 +24,7 @@ SUPPORTED_HASH_ALGORITHMS = {
 }
 
 ARCHIVE_EXTS_ZIP = { '.zip' }
-ARCHIVE_EXTS_TAR = { '.tgz', '.gz', '.xz', '.tar.xz' }
+ARCHIVE_EXTS_TAR = { '.tgz', 'gz', '.xz', '.tar.xz' }
 ARCHIVE_EXTS_7ZIP = { '.7z' }
 
 INDENT=' '*4
