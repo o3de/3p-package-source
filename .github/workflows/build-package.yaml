@@ -249,12 +249,15 @@ jobs:
 
     - name: Install nasm
       if: runner.os == 'Windows'
-      run: choco install nasm --no-progress -y
-
-    - name: Install nasm on macos
-      if: runner.os == 'macOS'
       run: |
-        brew install nasm patchelf
+        choco install nasm --no-progress -y
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $nasmDir = (Get-Item -LiteralPath 'HKCU:\Software\nasm').GetValue('')
+        (Get-Item -LiteralPath (Join-Path $nasmDir 'nasm.exe')).DirectoryName >> $env:GITHUB_PATH
+
+    - name: Install nasm
+      if: runner.os == 'macOS'
+      run: brew install --force-bottle nasm
 
     - name: Setup NDK
       if: runner.os == 'Linux' && runner.arch == 'X64'

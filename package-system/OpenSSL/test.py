@@ -20,7 +20,7 @@ RECIPE_DIR = Path(__file__).resolve().parent
 
 def verify_apple_binary(target: str, binary: Path) -> None:
     _, minimum_version, expected_platform = APPLE_TARGETS[target]
-    subprocess.run(["xcrun", "lipo", "-verify_arch", "arm64", binary], check=True)
+    subprocess.run(["xcrun", "lipo", binary, "-verify_arch", "arm64"], check=True)
 
     metadata = subprocess.check_output(
         ["xcrun", "vtool", "-show-build", binary], text=True
