@@ -21,14 +21,24 @@ from typing import List
 import platform
 
 from build_package import BuildPackage
-from common import CommonUtils
 
 HOST_PLATFORM = platform.system()
-if HOST_PLATFORM not in ("Windows", "Linux", "Darwin"):
+HOST_ARCH = platform.machine()
+if HOST_PLATFORM == "Windows":
+    PACKAGE_BUILD_LIST_PLATFORM_ARCH = 'windows'
+elif HOST_PLATFORM == "Linux":
+    if HOST_ARCH == "aarch64":
+        PACKAGE_BUILD_LIST_PLATFORM_ARCH = 'linux-aarch64'
+    else:
+        PACKAGE_BUILD_LIST_PLATFORM_ARCH = 'linux'
+elif HOST_PLATFORM == "Darwin":
+    if HOST_ARCH == "arm64":
+        PACKAGE_BUILD_LIST_PLATFORM_ARCH = 'darwin-arm64'
+    else:
+        PACKAGE_BUILD_LIST_PLATFORM_ARCH = 'darwin'
+else:
     print("Unsupported platform:", HOST_PLATFORM)
     sys.exit(1)
-
-PACKAGE_BUILD_LIST_PLATFORM_ARCH = CommonUtils.GetPALPlatformName()
 
 PACKAGE_BUILD_LIST_FILE = Path(__file__).parent.parent.parent / f"package_build_list_host_{PACKAGE_BUILD_LIST_PLATFORM_ARCH}.json"
 with PACKAGE_BUILD_LIST_FILE.open() as f:

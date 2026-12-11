@@ -102,7 +102,7 @@ if __name__ == "__main__":
     merged_package_list['build_from_source'] = {}
     merged_package_list['build_from_folder'] = {}
 
-    for pal_platform in ['darwin-arm64', 'linux', 'windows']:
+    for pal_platform in ['darwin', 'linux', 'windows']:
         host_data = CommonUtils.LoadPackageLists(args.search_path, pal_platform)
         for keyname in host_data['build_from_source'].keys():
             if keyname not in merged_package_list['build_from_source']:

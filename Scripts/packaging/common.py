@@ -66,15 +66,20 @@ class CommonUtils():
 
     @staticmethod
     def GetPALPlatformName():
-        """Return the host suffix used by package build manifests."""
-        host = platform.system().lower()
-        if host == 'darwin':
-            if platform.machine() != 'arm64':
-                raise SystemExit("macOS package builds require a native Apple Silicon Python interpreter.")
-            return 'darwin-arm64'
-        if host == 'linux' and platform.machine() == 'aarch64':
-            return 'linux-aarch64'
-        return host
+        ''' Returns 'darwin', 'linux', or 'windows'
+        '''
+        platsys = platform.system().lower()
+        # If the current platform is linux, add the architecture to the platform name as well
+        if platsys == 'linux':
+            if platform.machine() == 'aarch64':
+                return f'{platsys}-{platform.machine()}'
+            # For x86_64 and others, default to the legacy 'linux' as the PAL platform name
+            return platsys
+        elif platsys == 'darwin':
+            if platform.machine() == 'arm64':
+                return f'{platsys}-{platform.machine()}'
+
+        return platsys
 
     @staticmethod
     def AddCommonArgs(argparser):
@@ -394,7 +399,7 @@ class CommonUtils():
         '''Reads a series of package list files from the given set of folders.
         Note that it will load package_build_list.json
         and then override it with package_build_list_host_(PLATFORMNAME).json
-        for the selected build host.'''
+        where PLATFORMNAME is 'darwin', 'linux' or 'windows', host platforms.'''
 
         host_platform = platform_override or CommonUtils.GetPALPlatformName()
         print(f"Loading {host_platform} package lists from {folder}...")
