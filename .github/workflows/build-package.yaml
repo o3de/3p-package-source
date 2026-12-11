@@ -1,7 +1,6 @@
 # This automation builds 3p packages based on a PR
 
 name: Build Packages
-run-name: "Build PR #${{ github.event.pull_request.number }}"
 
 on:
   pull_request:
@@ -116,16 +115,32 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Python
-        uses: ./source/.github/actions/setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          requirements-file: source/requirements.txt
+          python-version: '3.10'
+
+      - name: Install Python Dependencies
+        run: |
+          python3 -m pip install boto3 certifi pyyaml requests numpy
 
       - name: Setup CMake and Ninja
         uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
 
+      - name: Install ATL for VS 2019
+        if: ${{ contains(matrix.package, 'DirectXShaderCompilerDxc') && runner.os == 'Windows' }}
+        shell: cmd
+        run: |
+          REM Install the ATL library for the VS2019 toolset
+          REM The windows-2022 runner does have the VS2019 toolset, but without the ATL library. DXC however needs the ATL library to build
+          REM This is a workaround for for installing ATL taken from https://github.com/actions/runner-images/issues/12486
+          echo "Installing ATL library for VS2019"
+          "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "C:\Program Files\Microsoft Visual Studio\2022\Enterprise" --add Microsoft.VisualStudio.Component.VC.14.29.16.11.x86.x64 --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --add Microsoft.VisualStudio.Component.VC.14.29.16.11.CLI.Support --quiet --norestart
+
       - name: Setup MSVC
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        if: ${{ !contains(matrix.package, 'qt-6') && !contains(matrix.package, 'pyside6') && runner.os == 'Windows' }}
+        uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          toolset: 14.29
 
       - name: Setup Emscripten
         if: contains(matrix.package, '-emscripten')
@@ -138,6 +153,9 @@ jobs:
         shell: pwsh
         run: |
           choco install nasm --no-progress -y
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
           "$env:ProgramFiles/NASM" >> $env:GITHUB_PATH
 
       - name: Install NASM and patchelf
@@ -149,21 +167,36 @@ jobs:
         if: contains(matrix.package, '-android')
         uses: ./source/.github/actions/setup-android-ndk
 
-      - name: Setup Clang
-        uses: ./source/.github/actions/setup-clang
-
-      - name: Setup GCC
-        uses: ./source/.github/actions/setup-gcc
+      - name: Install Clang and GCC
+        if: runner.os == 'Linux'
+        env:
+          CLANG_VER: 18
+          GCC_VER: 9
+        run: |
+          wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+          chmod +x /tmp/llvm.sh
+          sudo /tmp/llvm.sh ${{ env.CLANG_VER }}
+          sudo apt-get install -y lld-${{ env.CLANG_VER }} clang-tools-${{ env.CLANG_VER }} libclang-${{ env.CLANG_VER }}-dev gcc-${{ env.GCC_VER }} g++-${{ env.GCC_VER }}
+          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-${{ env.CLANG_VER }} 100
+          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-${{ env.CLANG_VER }} 100
+          sudo update-alternatives --set clang /usr/bin/clang-${{ env.CLANG_VER }}
+          sudo update-alternatives --set clang++ /usr/bin/clang++-${{ env.CLANG_VER }}
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${{ env.GCC_VER }} 10
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-${{ env.GCC_VER }} 10
+          echo "CC=$(which clang-${{ env.CLANG_VER }})" >> $GITHUB_ENV
+          echo "CXX=$(which clang++-${{ env.CLANG_VER }})" >> $GITHUB_ENV
+          clang --version
 
       - name: Install Build Dependencies
         if: runner.os == 'Linux'
         run: |
+          sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dev libpcre2-dev chrpath \
-            libxkbcommon-dev libxkbcommon-x11-dev \
-            libx11-dev libxext-dev libxrender-dev \
-            libxrandr-dev libxinerama-dev libxi-dev \
-            libxkbfile-dev patchelf libharfbuzz0b libsm6 libice6 \
-            libwayland-cursor0 libwayland-egl1
+              libxkbcommon-dev libxkbcommon-x11-dev \
+              libx11-dev libxext-dev libxrender-dev \
+              libxrandr-dev libxinerama-dev libxi-dev \
+              libxkbfile-dev patchelf libharfbuzz0b libsm6 libice6 \
+              libwayland-cursor0 libwayland-egl1
 
       - name: Setup sccache
         uses: ./source/.github/actions/setup-sccache
@@ -171,6 +204,7 @@ jobs:
           key: ${{ matrix.package }}-${{ matrix.os }}
 
       - name: Install ISPC
+        if: startsWith(matrix.package, 'ISPCTexComp-')
         uses: ispc/install-ispc-action@0716a45be158d93229d0f1847d2e4e44aaa1c825
 
       - name: Build Package
@@ -184,7 +218,7 @@ jobs:
         run: python source/Scripts/packaging/package.py build "$PACKAGE_NAME"
 
       - name: Upload Packages
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.package }}
           path: source/packages/*
@@ -200,7 +234,7 @@ jobs:
       matrix: ${{fromJson(needs.detect-changes.outputs.matrix)}}
     steps:
       - name: Download Packages
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v4
         with:
           name: ${{ matrix.package }}
 
