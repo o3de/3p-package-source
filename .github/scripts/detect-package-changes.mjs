@@ -10,7 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
-const { BASE_SHA, HEAD_SHA, GITHUB_OUTPUT } = process.env;
+const { BASE_SHA, HEAD_SHA, GITHUB_EVENT_NAME, GITHUB_OUTPUT } = process.env;
 const manifestPrefix = "package_build_list_host_";
 const manifestSuffix = ".json";
 
@@ -47,24 +47,33 @@ function changedPackages(previous, current) {
     return [...packages].sort();
 }
 
-const base = git("merge-base", BASE_SHA, HEAD_SHA).trim();
-const paths = git(
-    "diff",
-    "--name-only",
-    "-z",
-    "--no-renames",
-    "--diff-filter=AM",
-    base,
-    HEAD_SHA,
-    "--",
-    `:(top,glob)${manifestPrefix}*${manifestSuffix}`,
-)
-    .split("\0")
-    .filter(Boolean);
+const isPush = GITHUB_EVENT_NAME === "push";
+const base = isPush ? BASE_SHA : git("merge-base", BASE_SHA, HEAD_SHA).trim();
+
+function changedManifests() {
+    // The first push to a branch has no previous tip.
+    if (isPush && /^0+$/.test(base)) {
+        return [];
+    }
+
+    return git(
+        "diff",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--diff-filter=AM",
+        base,
+        HEAD_SHA,
+        "--",
+        `:(top,glob)${manifestPrefix}*${manifestSuffix}`,
+    )
+        .split("\0")
+        .filter(Boolean);
+}
 
 const packages = new Map();
 
-for (const path of paths) {
+for (const path of changedManifests()) {
     const platform = path.slice(manifestPrefix.length, -manifestSuffix.length);
     const hostRunner = hostRunners.get(platform);
     if (!hostRunner) {

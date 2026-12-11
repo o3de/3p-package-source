@@ -28,8 +28,11 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-slim
     permissions:
+      actions: read
       contents: read
+      pull-requests: read
     outputs:
+      run-id: ${{ steps.select-build.outputs.run-id }}
       matrix: ${{ steps.detect-platform.outputs.matrix }}
     steps:
       - name: Checkout
@@ -45,12 +48,19 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: node .github/scripts/detect-package-changes.mjs
 
+      - name: Select Merged Package Build
+        id: select-build
+        if: steps.detect-platform.outputs.matrix != '{"include":[]}'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/select-package-build.mjs
+
   deploy-dev:
     needs: detect-changes
     if: >-
       !cancelled() &&
       (github.event_name == 'workflow_dispatch' ||
-      (needs.detect-changes.result == 'success' && needs.detect-changes.outputs.matrix != '{"include":[]}'))
+      (needs.detect-changes.result == 'success' && needs.detect-changes.outputs.run-id != ''))
     name: Deploying to dev S3 bucket
     runs-on: ubuntu-latest
     environment: development
@@ -64,9 +74,26 @@ jobs:
         with:
           workflow: build-package.yaml
           pr: ${{ inputs.PR-num }}
-          run_id: ${{ inputs.Run-id-num }}
+          run_id: ${{ needs.detect-changes.outputs.run-id || inputs.Run-id-num }}
           check_artifacts: true
           path: ${{ env.PACKAGE_PATH }}
+
+      - name: Verify Package Artifacts
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          PACKAGE_MATRIX: ${{ needs.detect-changes.outputs.matrix }}
+        run: |
+          expected=$(jq -r '
+            .include[].package as $package
+            | "\($package)/\($package).tar.xz",
+              "\($package)/\($package).tar.xz.SHA256SUMS",
+              "\($package)/\($package).tar.xz.content.SHA256SUMS",
+              "\($package)/\($package).PackageInfo.json"
+          ' <<< "$PACKAGE_MATRIX" | LC_ALL=C sort)
+          downloaded=$(find "$PACKAGE_PATH" -type f -printf '%P\n' | LC_ALL=C sort)
+          diff -u --label Expected --label Downloaded \
+            <(printf '%s\n' "$expected") <(printf '%s\n' "$downloaded")
 
       - name: Check if package already exists in prod
         env:

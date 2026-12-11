@@ -1,6 +1,7 @@
 # This automation builds 3p packages based on a PR
 
 name: Build Packages
+run-name: "Build PR #${{ github.event.pull_request.number }}"
 
 on:
   pull_request:
