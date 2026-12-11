@@ -1,0 +1,73 @@
+{
+    "git_url": "https://github.com/AcademySoftwareFoundation/Imath.git",
+    "git_tag": "v3.2.3",
+    "git_commit": "5f27ba266d3ea1565e912570c30b5eafc89959f1",
+    "package_name": "Imath",
+    "package_version": "3.2.3-rev1",
+    "package_url": "https://imath.readthedocs.io",
+    "package_license": "BSD-3-Clause",
+    "package_license_file": "LICENSE.md",
+    "cmake_find_source": "FindImath.cmake",
+    "cmake_find_target": "FindImath.cmake",
+    "build_configs": [
+        "Release"
+    ],
+    "cmake_generate_args_common": [
+        "-GNinja",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "-DBUILD_SHARED_LIBS=OFF",
+        "-DIMATH_LIB_SUFFIX=",
+        "-DBUILD_TESTING=OFF",
+        "-DPYTHON=OFF",
+        "-DPYBIND11=OFF",
+        "-DBUILD_WEBSITE=OFF",
+        "-DIMATH_INSTALL_PKG_CONFIG=OFF",
+        "-DCMAKE_DEBUG_POSTFIX=_d"
+    ],
+    "cmake_install_filter": [
+        "LICENSE.md",
+        "include/Imath/*",
+        "lib/cmake/Imath/*.cmake",
+        "lib/*.a",
+        "lib/*.lib"
+    ],
+    "Platforms": {
+        "Darwin": {
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ]
+            }
+        },
+        "Linux": {
+            "linux-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            },
+            "linux-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            }
+        },
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Debug",
+                    "Release"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug"
+                ],
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            }
+        }
+    }
+}
