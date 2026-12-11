@@ -122,15 +122,10 @@ jobs:
           repository: o3de/3p-package-scripts
           path: scripts
 
-      - name: Update python
-        uses: actions/setup-python@v4
+      - name: Setup Python
+        uses: ./source/.github/actions/setup-python
         with:
-          python-version: '3.10'
-          cache: 'pip'
-
-      - name: Install python dependancies
-        run: |
-          python3 -m pip install boto3 certifi pyyaml requests numpy
+          requirements-file: source/requirements.txt
 
       - name: Update cmake/ninja
         uses: lukka/get-cmake@latest
