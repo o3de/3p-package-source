@@ -31,7 +31,7 @@ jobs:
       PACKAGE_PATH: packages/
     outputs:
       filelist: "${{ steps.dev-upload.outputs.filelist }}"
-    steps:          
+    steps:
       - name: Download packages
         uses: dawidd6/action-download-artifact@v2.28.0
         with:
@@ -55,14 +55,14 @@ jobs:
               echo ${filename} does not exist in CDN, continuing...
             fi
            done
-      
+
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
            aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
            aws-secret-access-key:  ${{ secrets.AWS_CREDS_SECRET_KEY }}
            aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
-           
+
       - name: Copy to S3
         id: dev-upload
         shell: bash
@@ -84,98 +84,98 @@ jobs:
       UPLOADED_FILES: "${{ needs.deploy-dev.outputs.filelist }}"
 
     steps:
-    - name: Checkout o3de repository
-      uses: actions/checkout@v4
-      with:
-        repository: o3de/o3de
-        token: ${{ secrets.GHA_TOKEN }}
-        path: o3de
+      - name: Checkout o3de repository
+        uses: actions/checkout@v4
+        with:
+          repository: o3de/o3de
+          token: ${{ secrets.GHA_TOKEN }}
+          path: o3de
 
-    - name: Copy dev package from S3
-      run: |
-        IFS=',' read -ra FILES <<< "$UPLOADED_FILES"
-        for filename in "${FILES[@]}"; do
+      - name: Copy dev package from S3
+        run: |
+          IFS=',' read -ra FILES <<< "$UPLOADED_FILES"
+          for filename in "${FILES[@]}"; do
+              if [[ $filename == *.tar.xz.SHA256SUMS ]]; then
+                wget "${{ env.DEV_CDN }}/$filename"
+              fi
+          done
+
+      - name: Update BuiltInPackages with new SHA256 and version
+        shell: bash
+        run: |
+          IFS=',' read -ra FILENAMES <<<"$UPLOADED_FILES"
+          for filename in "${FILENAMES[@]}"; do
             if [[ $filename == *.tar.xz.SHA256SUMS ]]; then
-              wget "${{ env.DEV_CDN }}/$filename"
-            fi
-        done
-        
-    - name: Update BuiltInPackages with new SHA256 and version
-      shell: bash
-      run: |
-        IFS=',' read -ra FILENAMES <<<"$UPLOADED_FILES"
-        for filename in "${FILENAMES[@]}"; do
-          if [[ $filename == *.tar.xz.SHA256SUMS ]]; then
-            content=$(cat "$filename")
-            file=$(echo "$content" | awk -F'*' '{print $2}' | sed 's/.tar.xz//g') # *<package_name>-<version>-o3de-<rev>-<platform>.tar.xz
-            hash=$(echo "$content" | awk '{print $1}') 
-            # Architecture-specific mobile and WASM packages need explicit engine associations.
-            case "$file" in
-              *-android-a64|*-android-x64|*-ios-a64|*-ios-simulator-a64|*-emscripten-w32|*-emscripten-w64) continue ;;
-            esac
-            PACKAGE_NAME=$(echo "$file" | cut -d'-' -f1-2)  # Extract package name without platform
-            PARTIAL_PACKAGE_NAME=$(echo "$PACKAGE_NAME" | cut -d'-' -f1)  # Extract the first part of the package name for matching            
-            PLATFORM=$(echo "$file" | rev | cut -d'-' -f1 | rev)
-            
-            # Determine x86 or aarch64 cmake file name based on file suffix
-            if [[ $file == *-linux-aarch64 || $file == *-linux-a64 ]]; then
-                CMAKE_FILE=BuiltInPackages_linux_aarch64.cmake
-                PLATFORM=linux
-            elif [[ $file == *-linux || $file == *-linux-x64 ]]; then
-                CMAKE_FILE=BuiltInPackages_linux_x86_64.cmake
-                PLATFORM=linux
-            elif [[ $file == *-mac-arm64 || $file == *-mac-a64 ]]; then
-                CMAKE_FILE=BuiltInPackages_mac_arm64.cmake
-                PLATFORM=mac
-            elif [[ $file == *mac ]]; then
-                CMAKE_FILE=BuiltInPackages_mac.cmake
-                PLATFORM=mac
-            elif [[ $file == *-windows-x64 ]]; then
-                CMAKE_FILE=BuiltInPackages_windows.cmake
-                PLATFORM=windows
-            else
-                CMAKE_FILE=BuiltInPackages_$PLATFORM.cmake
-            fi
+              content=$(cat "$filename")
+              file=$(echo "$content" | awk -F'*' '{print $2}' | sed 's/.tar.xz//g') # *<package_name>-<version>-o3de-<rev>-<platform>.tar.xz
+              hash=$(echo "$content" | awk '{print $1}')
+              # Architecture-specific mobile and WASM packages need explicit engine associations.
+              case "$file" in
+                *-android-a64|*-android-x64|*-ios-a64|*-ios-simulator-a64|*-emscripten-w32|*-emscripten-w64) continue ;;
+              esac
+              PACKAGE_NAME=$(echo "$file" | cut -d'-' -f1-2)  # Extract package name without platform
+              PARTIAL_PACKAGE_NAME=$(echo "$PACKAGE_NAME" | cut -d'-' -f1)  # Extract the first part of the package name for matching
+              PLATFORM=$(echo "$file" | rev | cut -d'-' -f1 | rev)
 
-            FILE_PATH="${{ env.O3DE_REPO_PATH }}/cmake/3rdParty/Platform/${PLATFORM^}/$CMAKE_FILE"
+              # Determine x86 or aarch64 cmake file name based on file suffix
+              if [[ $file == *-linux-aarch64 || $file == *-linux-a64 ]]; then
+                  CMAKE_FILE=BuiltInPackages_linux_aarch64.cmake
+                  PLATFORM=linux
+              elif [[ $file == *-linux || $file == *-linux-x64 ]]; then
+                  CMAKE_FILE=BuiltInPackages_linux_x86_64.cmake
+                  PLATFORM=linux
+              elif [[ $file == *-mac-arm64 || $file == *-mac-a64 ]]; then
+                  CMAKE_FILE=BuiltInPackages_mac_arm64.cmake
+                  PLATFORM=mac
+              elif [[ $file == *mac ]]; then
+                  CMAKE_FILE=BuiltInPackages_mac.cmake
+                  PLATFORM=mac
+              elif [[ $file == *-windows-x64 ]]; then
+                  CMAKE_FILE=BuiltInPackages_windows.cmake
+                  PLATFORM=windows
+              else
+                  CMAKE_FILE=BuiltInPackages_$PLATFORM.cmake
+              fi
 
-            if [[ $PLATFORM == ios ]]; then
-                FILE_PATH="${{ env.O3DE_REPO_PATH }}/cmake/3rdParty/Platform/iOS/$CMAKE_FILE"
-            fi
-            
-            # Sample the first line after the comment "# platform-specific" to detect width
-            sample_line=$(awk '/# platform-specific/{getline; print}' "$FILE_PATH")
-            # Detect the width of the line until TARGETS
-            width_before_targets=$(echo "$sample_line" | awk -F'TARGETS' '{print length($1 FS) - length("ly_associate_package(PACKAGE_NAME ") - length(" TARGETS")}')
-            # Construct the new line using printf with the detected width
-            new_line=$(printf "ly_associate_package(PACKAGE_NAME %-*s TARGETS %-27s PACKAGE_HASH %s" $width_before_targets "$file" "$PARTIAL_PACKAGE_NAME" "$hash")
+              FILE_PATH="${{ env.O3DE_REPO_PATH }}/cmake/3rdParty/Platform/${PLATFORM^}/$CMAKE_FILE"
 
-            test_path=$(grep -q "$PARTIAL_PACKAGE_NAME" "$FILE_PATH" && echo 0 || echo 1)
-            if [ $test_path -eq 0 ]; then
-                sed -i "s|ly_associate_package(PACKAGE_NAME $PARTIAL_PACKAGE_NAME-[^ ]* .*PACKAGE_HASH [a-f0-9]\{64\}|$new_line|g" "$FILE_PATH"
-            else
-                echo "$new_line)" >> "$FILE_PATH"
+              if [[ $PLATFORM == ios ]]; then
+                  FILE_PATH="${{ env.O3DE_REPO_PATH }}/cmake/3rdParty/Platform/iOS/$CMAKE_FILE"
+              fi
+
+              # Sample the first line after the comment "# platform-specific" to detect width
+              sample_line=$(awk '/# platform-specific/{getline; print}' "$FILE_PATH")
+              # Detect the width of the line until TARGETS
+              width_before_targets=$(echo "$sample_line" | awk -F'TARGETS' '{print length($1 FS) - length("ly_associate_package(PACKAGE_NAME ") - length(" TARGETS")}')
+              # Construct the new line using printf with the detected width
+              new_line=$(printf "ly_associate_package(PACKAGE_NAME %-*s TARGETS %-27s PACKAGE_HASH %s" $width_before_targets "$file" "$PARTIAL_PACKAGE_NAME" "$hash")
+
+              test_path=$(grep -q "$PARTIAL_PACKAGE_NAME" "$FILE_PATH" && echo 0 || echo 1)
+              if [ $test_path -eq 0 ]; then
+                  sed -i "s|ly_associate_package(PACKAGE_NAME $PARTIAL_PACKAGE_NAME-[^ ]* .*PACKAGE_HASH [a-f0-9]\{64\}|$new_line|g" "$FILE_PATH"
+              else
+                  echo "$new_line)" >> "$FILE_PATH"
+              fi
             fi
-          fi
-        done
-        
-        echo "package_name=$PACKAGE_NAME" >> "$GITHUB_ENV"
-    
-    - name: Commit and create PR
-      if: env.package_name != ''
-      uses: peter-evans/create-pull-request@v5
-      with:
-        token: ${{ secrets.GHA_TOKEN }}
-        path: ${{ env.O3DE_REPO_PATH }}
-        base: development
-        branch: "update-3p-${{ env.package_name }}-cmake-file"
-        commit-message: "Update 3P version and SHA256 hash for ${{ env.package_name }}"
-        title: "Update 3P version and SHA256 hash for ${{ env.package_name }}"
-        body: "Automated PR to update 3P version and SHA256 for ${{ env.package_name }}"
-        draft: true
-        signoff: true
-        delete-branch: true
-           
+          done
+
+          echo "package_name=$PACKAGE_NAME" >> "$GITHUB_ENV"
+
+      - name: Commit and create PR
+        if: env.package_name != ''
+        uses: peter-evans/create-pull-request@v5
+        with:
+          token: ${{ secrets.GHA_TOKEN }}
+          path: ${{ env.O3DE_REPO_PATH }}
+          base: development
+          branch: "update-3p-${{ env.package_name }}-cmake-file"
+          commit-message: "Update 3P version and SHA256 hash for ${{ env.package_name }}"
+          title: "Update 3P version and SHA256 hash for ${{ env.package_name }}"
+          body: "Automated PR to update 3P version and SHA256 for ${{ env.package_name }}"
+          draft: true
+          signoff: true
+          delete-branch: true
+
   deploy-prod:
     name: Deploying to prod S3 bucket
     needs: [deploy-dev, create-o3de-3p-pr]
@@ -190,7 +190,7 @@ jobs:
            aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
            aws-secret-access-key:  ${{ secrets.AWS_CREDS_SECRET_KEY }}
            aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
-           
+
       - name: Promote dev package to prod
         run: |
           IFS=',' read -ra FILES <<< "$UPLOADED_FILES"

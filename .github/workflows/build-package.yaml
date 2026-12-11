@@ -41,27 +41,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout 3P source repo
-      uses: actions/checkout@v4
-        
-    - name: Check if package already exists in prod
-      env:
-        PROD_CDN: ${{ vars.PROD_CDN }} # Change this to compare on your own endpoint
-      run: |
-        url="${{ env.PROD_CDN }}/${{ matrix.package }}"
-        if curl --head --silent --fail ${url}.tar.xz > /dev/null 2>&1; then
-          echo ${{ matrix.package }} already exists in prod. Check the rev in the json file to ensure it is incremented
-          exit 1
-        else
-          echo ${{ matrix.package }} does not exist in CDN, continuing...
-          exit 0
-        fi
+      - name: Checkout 3P source repo
+        uses: actions/checkout@v4
 
-    - name: Malware scan of repo
-      uses: dell/common-github-actions/malware-scanner@main
-      with:
-        directories: .
-        options: -r
+      - name: Check if package already exists in prod
+        env:
+          PROD_CDN: ${{ vars.PROD_CDN }} # Change this to compare on your own endpoint
+        run: |
+          url="${{ env.PROD_CDN }}/${{ matrix.package }}"
+          if curl --head --silent --fail ${url}.tar.xz > /dev/null 2>&1; then
+            echo ${{ matrix.package }} already exists in prod. Check the rev in the json file to ensure it is incremented
+            exit 1
+          else
+            echo ${{ matrix.package }} does not exist in CDN, continuing...
+            exit 0
+          fi
+
+      - name: Malware scan of repo
+        uses: dell/common-github-actions/malware-scanner@main
+        with:
+          directories: .
+          options: -r
 
   build-on-specific-os:
     if: needs.detect-changes.outputs.matrix != '{"include":[]}'
@@ -75,219 +75,219 @@ jobs:
       ANDROID_NDK_VERSION: '30.0.16248370'
 
     steps:
-    - name: Configure
-      id: configure
-      run: |
-        git config --global core.longpaths true
-        echo "uid_gid=$(id -u):$(id -g)" >> $GITHUB_OUTPUT
+      - name: Configure
+        id: configure
+        run: |
+          git config --global core.longpaths true
+          echo "uid_gid=$(id -u):$(id -g)" >> $GITHUB_OUTPUT
 
-    - name: Check disk space
-      # Check if the workspace has enough free space, otherwise flag the disk for resizing
-      if: runner.os == 'Linux' && !contains(matrix.os, 'arm')
-      env:
-        MIN_FREE_DISK: 70 # in GB
-      id: check-disk
-      run: |
-        AVAIL_GB=$(df ${{ github.workspace }} --output=avail --block-size=1G | tail -1 | tr -d ' ')
-        echo "Workspace has ${AVAIL_GB}GB available"
-        if [ "$AVAIL_GB" -lt ${{ env.MIN_FREE_DISK }} ]; then
-          echo "needs_resize=true" >> $GITHUB_OUTPUT
-          echo "Workspace has less than ${{ env.MIN_FREE_DISK }}GB available, resizing disk"
-        else
-          echo "needs_resize=false" >> $GITHUB_OUTPUT
-          echo "Workspace has enough free space, skipping disk resize"
-        fi
+      - name: Check disk space
+        # Check if the workspace has enough free space, otherwise flag the disk for resizing
+        if: runner.os == 'Linux' && !contains(matrix.os, 'arm')
+        env:
+          MIN_FREE_DISK: 70 # in GB
+        id: check-disk
+        run: |
+          AVAIL_GB=$(df ${{ github.workspace }} --output=avail --block-size=1G | tail -1 | tr -d ' ')
+          echo "Workspace has ${AVAIL_GB}GB available"
+          if [ "$AVAIL_GB" -lt ${{ env.MIN_FREE_DISK }} ]; then
+            echo "needs_resize=true" >> $GITHUB_OUTPUT
+            echo "Workspace has less than ${{ env.MIN_FREE_DISK }}GB available, resizing disk"
+          else
+            echo "needs_resize=false" >> $GITHUB_OUTPUT
+            echo "Workspace has enough free space, skipping disk resize"
+          fi
 
-    - name: Maximize build space
-      # Resize and combine disks as LVM to maximize space for builds, if below the minimum free space
-      if: steps.check-disk.outputs.needs_resize == 'true' && runner.os == 'Linux' && !contains(matrix.os, 'arm')
-      uses: easimon/maximize-build-space@fc881a613ad2a34aca9c9624518214ebc21dfc0c # v10
-      with:
-        root-reserve-mb: 8000
-        swap-size-mb: 200
-        remove-dotnet: true
-        remove-haskell: true
-        remove-codeql: true
-        remove-docker-images: true
-      
-    - name: Checkout 3P source repo
-      uses: actions/checkout@v4
-      with:
-        path: source
-        fetch-depth: 0
-    
-    - name: Checkout 3P scripts repo
-      uses: actions/checkout@v4
-      with:
-        repository: o3de/3p-package-scripts
-        path: scripts
+      - name: Maximize build space
+        # Resize and combine disks as LVM to maximize space for builds, if below the minimum free space
+        if: steps.check-disk.outputs.needs_resize == 'true' && runner.os == 'Linux' && !contains(matrix.os, 'arm')
+        uses: easimon/maximize-build-space@fc881a613ad2a34aca9c9624518214ebc21dfc0c # v10
+        with:
+          root-reserve-mb: 8000
+          swap-size-mb: 200
+          remove-dotnet: true
+          remove-haskell: true
+          remove-codeql: true
+          remove-docker-images: true
 
-    - name: Update python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.10'
-        cache: 'pip'
-    
-    - name: Install python dependancies
-      run: |
-        python3 -m pip install boto3 certifi pyyaml requests numpy
-    
-    - name: Update cmake/ninja
-      uses: lukka/get-cmake@latest
+      - name: Checkout 3P source repo
+        uses: actions/checkout@v4
+        with:
+          path: source
+          fetch-depth: 0
 
-    - name: Install ATL for VS 2019
-      if: ${{ contains(matrix.package, 'DirectXShaderCompilerDxc') && runner.os == 'Windows' }} 
-      shell: cmd
-      run: |
-        REM Install the ATL library for the VS2019 toolset
-        REM The windows-2022 runner does have the VS2019 toolset, but without the ATL library. DXC however needs the ATL library to build
-        REM This is a workaround for for installing ATL taken from https://github.com/actions/runner-images/issues/12486
-        echo "Installing ATL library for VS2019"
-        "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "C:\Program Files\Microsoft Visual Studio\2022\Enterprise" --add Microsoft.VisualStudio.Component.VC.14.29.16.11.x86.x64 --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --add Microsoft.VisualStudio.Component.VC.14.29.16.11.CLI.Support --quiet --norestart
+      - name: Checkout 3P scripts repo
+        uses: actions/checkout@v4
+        with:
+          repository: o3de/3p-package-scripts
+          path: scripts
 
-    - name: Update msbuild path
-      if: ${{ !contains(matrix.package, 'qt-6') && !contains(matrix.package, 'pyside6') && runner.os == 'Windows' }} 
-      uses: ilammy/msvc-dev-cmd@v1.13.0
-      with:
-        toolset: 14.29
-    - name: Set up Emscripten
-      if: contains(matrix.package, '-emscripten')
-      uses: emscripten-core/setup-emsdk@v16
-      with:
-        version: '7.0.1'
+      - name: Update python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+          cache: 'pip'
 
-    - name: Install NASM on Windows
-      if: runner.os == 'Windows' && startsWith(matrix.package, 'OpenSSL-')
-      shell: pwsh
-      run: |
-        choco install nasm --no-progress -y
-        if ($LASTEXITCODE -ne 0) {
-          exit $LASTEXITCODE
-        }
-        "$env:ProgramFiles/NASM" >> $env:GITHUB_PATH
+      - name: Install python dependancies
+        run: |
+          python3 -m pip install boto3 certifi pyyaml requests numpy
 
-    - name: Install nasm on macos
-      if: runner.os == 'macOS'
-      run: |
-        brew install nasm patchelf
+      - name: Update cmake/ninja
+        uses: lukka/get-cmake@latest
 
-    - name: Set up Android NDK on Windows
-      if: runner.os == 'Windows' && contains(matrix.package, '-android')
-      shell: pwsh
-      run: |
-        $sdkRoot = $env:ANDROID_HOME
-        if (-not $sdkRoot) {
-          $sdkRoot = Join-Path $env:LOCALAPPDATA 'Android/Sdk'
-        }
+      - name: Install ATL for VS 2019
+        if: ${{ contains(matrix.package, 'DirectXShaderCompilerDxc') && runner.os == 'Windows' }}
+        shell: cmd
+        run: |
+          REM Install the ATL library for the VS2019 toolset
+          REM The windows-2022 runner does have the VS2019 toolset, but without the ATL library. DXC however needs the ATL library to build
+          REM This is a workaround for for installing ATL taken from https://github.com/actions/runner-images/issues/12486
+          echo "Installing ATL library for VS2019"
+          "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "C:\Program Files\Microsoft Visual Studio\2022\Enterprise" --add Microsoft.VisualStudio.Component.VC.14.29.16.11.x86.x64 --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --add Microsoft.VisualStudio.Component.VC.14.29.16.11.CLI.Support --quiet --norestart
 
-        $ndkRoot = Join-Path $sdkRoot "ndk/$env:ANDROID_NDK_VERSION"
-        $toolchain = Join-Path $ndkRoot 'build/cmake/android.toolchain.cmake'
-        if (-not (Test-Path -LiteralPath $toolchain -PathType Leaf)) {
-          $sdkmanager = Join-Path $sdkRoot 'cmdline-tools/latest/bin/sdkmanager.bat'
-          if (-not (Test-Path -LiteralPath $sdkmanager -PathType Leaf)) {
-            $sdkmanager = Join-Path $sdkRoot 'tools/bin/sdkmanager.bat'
-          }
-          # Keep the package ID quoted through the batch wrapper.
-          & $sdkmanager "--sdk_root=$sdkRoot" --install ('"ndk;{0}"' -f $env:ANDROID_NDK_VERSION)
+      - name: Update msbuild path
+        if: ${{ !contains(matrix.package, 'qt-6') && !contains(matrix.package, 'pyside6') && runner.os == 'Windows' }}
+        uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          toolset: 14.29
+      - name: Set up Emscripten
+        if: contains(matrix.package, '-emscripten')
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: '7.0.1'
+
+      - name: Install NASM on Windows
+        if: runner.os == 'Windows' && startsWith(matrix.package, 'OpenSSL-')
+        shell: pwsh
+        run: |
+          choco install nasm --no-progress -y
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
-          if (-not (Test-Path -LiteralPath $toolchain -PathType Leaf)) {
-            throw "Android NDK toolchain was not installed at $toolchain"
+          "$env:ProgramFiles/NASM" >> $env:GITHUB_PATH
+
+      - name: Install nasm on macos
+        if: runner.os == 'macOS'
+        run: |
+          brew install nasm patchelf
+
+      - name: Set up Android NDK on Windows
+        if: runner.os == 'Windows' && contains(matrix.package, '-android')
+        shell: pwsh
+        run: |
+          $sdkRoot = $env:ANDROID_HOME
+          if (-not $sdkRoot) {
+            $sdkRoot = Join-Path $env:LOCALAPPDATA 'Android/Sdk'
           }
-        }
 
-        "ANDROID_NDK=$ndkRoot" >> $env:GITHUB_ENV
-        "ANDROID_NDK_HOME=$ndkRoot" >> $env:GITHUB_ENV
-        "ANDROID_NDK_ROOT=$ndkRoot" >> $env:GITHUB_ENV
-        "ANDROID_NDK_LATEST_HOME=$ndkRoot" >> $env:GITHUB_ENV
+          $ndkRoot = Join-Path $sdkRoot "ndk/$env:ANDROID_NDK_VERSION"
+          $toolchain = Join-Path $ndkRoot 'build/cmake/android.toolchain.cmake'
+          if (-not (Test-Path -LiteralPath $toolchain -PathType Leaf)) {
+            $sdkmanager = Join-Path $sdkRoot 'cmdline-tools/latest/bin/sdkmanager.bat'
+            if (-not (Test-Path -LiteralPath $sdkmanager -PathType Leaf)) {
+              $sdkmanager = Join-Path $sdkRoot 'tools/bin/sdkmanager.bat'
+            }
+            # Keep the package ID quoted through the batch wrapper.
+            & $sdkmanager "--sdk_root=$sdkRoot" --install ('"ndk;{0}"' -f $env:ANDROID_NDK_VERSION)
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+            if (-not (Test-Path -LiteralPath $toolchain -PathType Leaf)) {
+              throw "Android NDK toolchain was not installed at $toolchain"
+            }
+          }
 
-    - name: Set up Android NDK on Linux x64
-      if: runner.os == 'Linux' && runner.arch == 'X64' && contains(matrix.package, '-android')
-      shell: bash
-      run: |
-        ndk_root="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
-        toolchain="$ndk_root/build/cmake/android.toolchain.cmake"
-        if [[ ! -f "$toolchain" ]]; then
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install "ndk;$ANDROID_NDK_VERSION"
+          "ANDROID_NDK=$ndkRoot" >> $env:GITHUB_ENV
+          "ANDROID_NDK_HOME=$ndkRoot" >> $env:GITHUB_ENV
+          "ANDROID_NDK_ROOT=$ndkRoot" >> $env:GITHUB_ENV
+          "ANDROID_NDK_LATEST_HOME=$ndkRoot" >> $env:GITHUB_ENV
+
+      - name: Set up Android NDK on Linux x64
+        if: runner.os == 'Linux' && runner.arch == 'X64' && contains(matrix.package, '-android')
+        shell: bash
+        run: |
+          ndk_root="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          toolchain="$ndk_root/build/cmake/android.toolchain.cmake"
           if [[ ! -f "$toolchain" ]]; then
-            echo "Android NDK toolchain was not installed at $toolchain" >&2
-            exit 1
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install "ndk;$ANDROID_NDK_VERSION"
+            if [[ ! -f "$toolchain" ]]; then
+              echo "Android NDK toolchain was not installed at $toolchain" >&2
+              exit 1
+            fi
           fi
-        fi
 
-        {
-          echo "ANDROID_NDK=$ndk_root"
-          echo "ANDROID_NDK_HOME=$ndk_root"
-          echo "ANDROID_NDK_ROOT=$ndk_root"
-          echo "ANDROID_NDK_LATEST_HOME=$ndk_root"
-        } >> "$GITHUB_ENV"
+          {
+            echo "ANDROID_NDK=$ndk_root"
+            echo "ANDROID_NDK_HOME=$ndk_root"
+            echo "ANDROID_NDK_ROOT=$ndk_root"
+            echo "ANDROID_NDK_LATEST_HOME=$ndk_root"
+          } >> "$GITHUB_ENV"
 
-    - name: Install clang/gcc
-      if: runner.os == 'Linux'
-      env:
-        CLANG_VER: 18
-        GCC_VER: 9
-      run: |
-        wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
-        chmod +x /tmp/llvm.sh
-        sudo /tmp/llvm.sh ${{ env.CLANG_VER }}
-        sudo apt-get install -y lld-${{ env.CLANG_VER }} clang-tools-${{ env.CLANG_VER }} libclang-${{ env.CLANG_VER }}-dev gcc-${{ env.GCC_VER }} g++-${{ env.GCC_VER }}
-        sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-${{ env.CLANG_VER }} 100
-        sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-${{ env.CLANG_VER }} 100
-        sudo update-alternatives --set clang /usr/bin/clang-${{ env.CLANG_VER }}
-        sudo update-alternatives --set clang++ /usr/bin/clang++-${{ env.CLANG_VER }}
-        sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${{ env.GCC_VER }} 10
-        sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-${{ env.GCC_VER }} 10
-        echo "CC=$(which clang-${{ env.CLANG_VER }})" >> $GITHUB_ENV
-        echo "CXX=$(which clang++-${{ env.CLANG_VER }})" >> $GITHUB_ENV
-        clang --version
+      - name: Install clang/gcc
+        if: runner.os == 'Linux'
+        env:
+          CLANG_VER: 18
+          GCC_VER: 9
+        run: |
+          wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+          chmod +x /tmp/llvm.sh
+          sudo /tmp/llvm.sh ${{ env.CLANG_VER }}
+          sudo apt-get install -y lld-${{ env.CLANG_VER }} clang-tools-${{ env.CLANG_VER }} libclang-${{ env.CLANG_VER }}-dev gcc-${{ env.GCC_VER }} g++-${{ env.GCC_VER }}
+          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-${{ env.CLANG_VER }} 100
+          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-${{ env.CLANG_VER }} 100
+          sudo update-alternatives --set clang /usr/bin/clang-${{ env.CLANG_VER }}
+          sudo update-alternatives --set clang++ /usr/bin/clang++-${{ env.CLANG_VER }}
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${{ env.GCC_VER }} 10
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-${{ env.GCC_VER }} 10
+          echo "CC=$(which clang-${{ env.CLANG_VER }})" >> $GITHUB_ENV
+          echo "CXX=$(which clang++-${{ env.CLANG_VER }})" >> $GITHUB_ENV
+          clang --version
 
-    - name: Install additional build dependencies
-      if: runner.os == 'Linux'
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y libgl1-mesa-dev libpcre2-dev chrpath \
-                                libxkbcommon-dev libxkbcommon-x11-dev \
-                                libx11-dev libxext-dev libxrender-dev \
-                                libxrandr-dev libxinerama-dev libxi-dev \
-                                libxkbfile-dev patchelf libharfbuzz0b libsm6 libice6 \
-                                libwayland-cursor0 libwayland-egl1
+      - name: Install additional build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libpcre2-dev chrpath \
+                                  libxkbcommon-dev libxkbcommon-x11-dev \
+                                  libx11-dev libxext-dev libxrender-dev \
+                                  libxrandr-dev libxinerama-dev libxi-dev \
+                                  libxkbfile-dev patchelf libharfbuzz0b libsm6 libice6 \
+                                  libwayland-cursor0 libwayland-egl1
 
-    - name: Use sccache
-      uses: hendrikmuhs/ccache-action@v1.2.10
-      if: ${{ !contains(matrix.os, 'arm') }} # Set sccache compiler launcher
-      with:
-        variant: sccache
-        max-size: 2048M
-        key: ${{ matrix.package }}-${{ matrix.os }}
-        restore-keys:
-          ${{ matrix.package }}-${{ matrix.os }}  
+      - name: Use sccache
+        uses: hendrikmuhs/ccache-action@v1.2.10
+        if: ${{ !contains(matrix.os, 'arm') }} # Set sccache compiler launcher
+        with:
+          variant: sccache
+          max-size: 2048M
+          key: ${{ matrix.package }}-${{ matrix.os }}
+          restore-keys:
+            ${{ matrix.package }}-${{ matrix.os }}
 
-    - name: Set sccache compiler launcher
-      if: ${{ !contains(matrix.os, 'arm') }} # Must match the if in "Use sccache"
-      run: |
-        echo CMAKE_CXX_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
-        echo CMAKE_C_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
+      - name: Set sccache compiler launcher
+        if: ${{ !contains(matrix.os, 'arm') }} # Must match the if in "Use sccache"
+        run: |
+          echo CMAKE_CXX_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
+          echo CMAKE_C_COMPILER_LAUNCHER=sccache >> $GITHUB_ENV
 
-    - name: Install ISPC
-      if: startsWith(matrix.package, 'ISPCTexComp-')
-      uses: ispc/install-ispc-action@0716a45be158d93229d0f1847d2e4e44aaa1c825
+      - name: Install ISPC
+        if: startsWith(matrix.package, 'ISPCTexComp-')
+        uses: ispc/install-ispc-action@0716a45be158d93229d0f1847d2e4e44aaa1c825
 
-    - name: Run build command
-      env:
-        CMAKE_GENERATOR: Ninja # ccache/sccache cannot be used as the compiler launcher under cmake if the generator is MSBuild
-        CMAKE_POLICY_VERSION_MINIMUM: 3.5  # Prevent CMake Error at CMakeLists.txt:5 (cmake_minimum_required):
-                                           # Compatibility with CMake < 3.5 has been removed from CMake.
-        MACOSX_DEPLOYMENT_TARGET: 13.0 # Set the minimum MacOS version to be compatible with the oldest supported version of MacOS
-      run: |
-        python3 source/Scripts/packaging/package.py build ${{ matrix.package }}
-          
-    - name: Upload packages
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ matrix.package }}
-        path: source/packages/*
+      - name: Run build command
+        env:
+          CMAKE_GENERATOR: Ninja # ccache/sccache cannot be used as the compiler launcher under cmake if the generator is MSBuild
+          CMAKE_POLICY_VERSION_MINIMUM: 3.5  # Prevent CMake Error at CMakeLists.txt:5 (cmake_minimum_required):
+                                             # Compatibility with CMake < 3.5 has been removed from CMake.
+          MACOSX_DEPLOYMENT_TARGET: 13.0 # Set the minimum MacOS version to be compatible with the oldest supported version of MacOS
+        run: |
+          python3 source/Scripts/packaging/package.py build ${{ matrix.package }}
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package }}
+          path: source/packages/*
 
   validate-packages:
     if: needs.detect-changes.outputs.matrix != '{"include":[]}'
@@ -302,7 +302,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: ${{ matrix.package }}
-          
+
       - name: Verify SHA256
         run: |
           echo "$(cat ${{ matrix.package }}.tar.xz.SHA256SUMS)"
@@ -312,7 +312,7 @@ jobs:
         if: ${{ !contains(matrix.package, 'aarch64') }}
         run: |
           tar -xvf ${{ matrix.package }}.tar.xz
-    
+
       - name: Malware scan
         uses: dell/common-github-actions/malware-scanner@main
         with:
