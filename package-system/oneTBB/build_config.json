@@ -11,7 +11,10 @@
     "cmake_find_source": "FindTBB.cmake",
     "cmake_find_target": "FindTBB.cmake",
     "extra_files_to_copy": [
-        ["FindTBB.cmake", "FindoneTBB.cmake"]
+        [
+            "FindTBB.cmake",
+            "FindoneTBB.cmake"
+        ]
     ],
     "build_configs": [
         "Release"
