@@ -44,35 +44,36 @@
         "bin/tbb*.dll"
     ],
     "Platforms": {
-        "Windows": {
-            "windows-x64": {
-                "build_configs": [
-                    "Debug",
-                    "Release"
-                ],
-                "clean_between_configurations": true,
-                "cmake_generate_args_debug": [
-                    "-DCMAKE_BUILD_TYPE=Debug"
-                ],
+        "Darwin": {
+            "ios-a64": {
                 "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release"
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphoneos",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0",
+                    "-DTBB_BUILD_APPLE_FRAMEWORKS=ON"
+                ]
+            },
+            "ios-simulator-a64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphonesimulator",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0",
+                    "-DTBB_BUILD_APPLE_FRAMEWORKS=ON"
+                ]
+            },
+            "mac-a64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
                 ]
             }
         },
         "Linux": {
-            "emscripten-w32": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DBUILD_SHARED_LIBS=OFF",
-                    "-DCMAKE_TOOLCHAIN_FILE=\"$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake\""
-                ]
-            },
-            "linux-x64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release"
-                ]
-            },
-            "linux-a64": "@linux-x64",
             "android-a64": {
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release",
@@ -92,34 +93,33 @@
                     "-DANDROID_STL=c++_shared",
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 ]
+            },
+            "emscripten-w32": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DBUILD_SHARED_LIBS=OFF",
+                    "-DCMAKE_TOOLCHAIN_FILE=\"$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake\""
+                ]
+            },
+            "linux-a64": "@linux-x64",
+            "linux-x64": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
             }
         },
-        "Darwin": {
-            "mac-a64": {
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Debug",
+                    "Release"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug"
+                ],
                 "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
-                ]
-            },
-            "ios-a64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_SYSTEM_NAME=iOS",
-                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_OSX_SYSROOT=iphoneos",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0",
-                    "-DTBB_BUILD_APPLE_FRAMEWORKS=ON"
-                ]
-            },
-            "ios-simulator-a64": {
-                "cmake_generate_args_release": [
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    "-DCMAKE_SYSTEM_NAME=iOS",
-                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_OSX_SYSROOT=iphonesimulator",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0",
-                    "-DTBB_BUILD_APPLE_FRAMEWORKS=ON"
+                    "-DCMAKE_BUILD_TYPE=Release"
                 ]
             }
         }
