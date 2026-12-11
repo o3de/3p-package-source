@@ -30,16 +30,6 @@ if(NOT ${tbb_find_name}_FOUND)
     return()
 endif()
 
-get_target_property(soname TBB::tbb IMPORTED_SONAME_RELEASE)
-if(soname)
-    get_target_property(library TBB::tbb IMPORTED_LOCATION_RELEASE)
-    cmake_path(GET library PARENT_PATH library_dir)
-    cmake_path(GET soname FILENAME soname)
-    if(IS_SYMLINK "${library_dir}/${soname}")
-        set_property(TARGET TBB::tbb PROPERTY IMPORTED_LOCATION_RELEASE "${library_dir}/${soname}")
-    endif()
-endif()
-
 set_target_properties(TBB::tbb PROPERTIES
     MAP_IMPORTED_CONFIG_DEBUG "DEBUG;RELEASE"
     MAP_IMPORTED_CONFIG_MINSIZEREL RELEASE
@@ -47,8 +37,9 @@ set_target_properties(TBB::tbb PROPERTIES
     MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE
 )
 
-foreach(alias IN ITEMS 3rdParty::TBB 3rdParty::oneTBB)
-    if(NOT TARGET ${alias})
-        add_library(${alias} ALIAS TBB::tbb)
-    endif()
-endforeach()
+if(NOT TARGET 3rdParty::TBB)
+    add_library(3rdParty::TBB ALIAS TBB::tbb)
+endif()
+if(NOT TARGET 3rdParty::oneTBB)
+    add_library(3rdParty::oneTBB ALIAS TBB::tbb)
+endif()
