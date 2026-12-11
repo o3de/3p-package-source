@@ -6,17 +6,15 @@
 #
 #
 
-set(OpenColorIO_package_dir "${CMAKE_CURRENT_LIST_DIR}/OpenColorIO")
-set(OpenColorIO_config_dir "${OpenColorIO_package_dir}/lib/cmake/OpenColorIO")
-
 block(PROPAGATE OpenColorIO_VERSION OpenColorIO_FOUND OPENCOLORIO_FOUND)
+    set(_config_dir "${CMAKE_CURRENT_LIST_DIR}/OpenColorIO/lib/cmake/OpenColorIO")
     set(PACKAGE_VERSION "")
     set(PACKAGE_VERSION_UNSUITABLE FALSE)
-    include("${OpenColorIO_config_dir}/OpenColorIOConfigVersion.cmake" OPTIONAL)
+    include("${_config_dir}/OpenColorIOConfigVersion.cmake" OPTIONAL)
 
     set(OpenColorIO_VERSION "")
     if(PACKAGE_VERSION AND NOT PACKAGE_VERSION_UNSUITABLE
-        AND EXISTS "${OpenColorIO_config_dir}/OpenColorIOConfig.cmake")
+        AND EXISTS "${_config_dir}/OpenColorIOConfig.cmake")
         set(OpenColorIO_VERSION "${PACKAGE_VERSION}")
     endif()
 
@@ -26,36 +24,18 @@ block(PROPAGATE OpenColorIO_VERSION OpenColorIO_FOUND OPENCOLORIO_FOUND)
         VERSION_VAR OpenColorIO_VERSION
         HANDLE_COMPONENTS HANDLE_VERSION_RANGE
     )
+
+    if(OpenColorIO_FOUND AND NOT TARGET 3rdParty::OpenColorIO)
+        set(OpenColorIO_DIR "${_config_dir}")
+        find_package(OpenColorIO "${OpenColorIO_VERSION}"
+            EXACT CONFIG REQUIRED QUIET GLOBAL NO_DEFAULT_PATH
+        )
+    endif()
 endblock()
 
 if(NOT OpenColorIO_FOUND OR TARGET 3rdParty::OpenColorIO)
     return()
 endif()
-
-block()
-    set(OpenColorIO_DIR "${OpenColorIO_config_dir}")
-    find_package(OpenColorIO "${OpenColorIO_VERSION}"
-        EXACT CONFIG REQUIRED QUIET GLOBAL NO_DEFAULT_PATH
-    )
-
-    get_target_property(library OpenColorIO::OpenColorIO IMPORTED_LOCATION_RELEASE)
-    cmake_path(IS_PREFIX OpenColorIO_package_dir "${library}" NORMALIZE bundled_library)
-    if(NOT bundled_library)
-        message(FATAL_ERROR "OpenColorIO::OpenColorIO points to ${library}, outside ${OpenColorIO_package_dir}.")
-    endif()
-
-    get_target_property(imported_global OpenColorIO::OpenColorIO IMPORTED_GLOBAL)
-    if(NOT imported_global)
-        get_target_property(import_directory OpenColorIO::OpenColorIO SOURCE_DIR)
-        if(NOT import_directory STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-            message(FATAL_ERROR
-                "OpenColorIO::OpenColorIO is local to ${import_directory}. "
-                "Use find_package(OpenColorIO CONFIG GLOBAL) there."
-            )
-        endif()
-        set_property(TARGET OpenColorIO::OpenColorIO PROPERTY IMPORTED_GLOBAL TRUE)
-    endif()
-endblock()
 
 set_target_properties(OpenColorIO::OpenColorIO PROPERTIES
     MAP_IMPORTED_CONFIG_PROFILE RELEASE

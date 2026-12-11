@@ -31,7 +31,7 @@
  
      # As per instructions on sse2neon's GitHub page, the following compiler flags should be used:
      # "-march=armv8-a+fp+simd+crypto+crc". These flags are required for some ARM platforms that do
-@@ -468,6 +472,17 @@
+@@ -468,6 +472,18 @@
  # don't generally produce global targets. To guarantee all imported targets are 
  # global, this module is included at the project root level.
  
@@ -45,11 +45,12 @@
 +foreach(dependency IN ITEMS EXPAT yaml-cpp Imath pystring minizip-ng ZLIB)
 +    list(APPEND ${dependency}_CMAKE_ARGS ${ocio_dependency_cmake_args})
 +endforeach()
++list(APPEND Imath_CMAKE_ARGS "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=${CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE}")
 +
  include(FindExtPackages)
  
  
-@@ -555,3 +570,51 @@
+@@ -555,3 +571,51 @@
      FILES "${OCIO_PROJECT_CONFIG}" "${OCIO_VERSION_CONFIG}"
      DESTINATION "${OCIO_CONFIG_INSTALL_DIR}"
  )
