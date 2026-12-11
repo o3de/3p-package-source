@@ -280,8 +280,12 @@ class PackageInfo(object):
         self.git_url = _get_value("git_url", required=False)
         self.git_tag = _get_value("git_tag", required=False)
         self.src_package_url = _get_value("src_package_url", required=False)
-        self.src_package_sha1 = _get_value("src_package_sha1", required=False)
-        self.src_package_sha256 = _get_value("src_package_sha256", required=False)
+        # A platform checksum replaces the default checksum, including its algorithm.
+        checksum_config = build_config
+        if "src_package_sha1" in target_platform_config or "src_package_sha256" in target_platform_config:
+            checksum_config = target_platform_config
+        self.src_package_sha1 = checksum_config.get("src_package_sha1")
+        self.src_package_sha256 = checksum_config.get("src_package_sha256")
         self.src_package_strip_top_level = _get_value("src_package_strip_top_level", required=False, default=False)
 
         if not self.git_url and not self.src_package_url:
@@ -559,14 +563,10 @@ class BuildInfo(object):
 
         working_dir = str(self.src_folder.parent.absolute())
         relative_src_dir = self.src_folder.name
-        clone_cmd = ['git',
-                     'clone',
-                     '--single-branch',
-                     '--recursive',
-                     '--branch',
-                     self.package_info.git_tag,
-                     self.package_info.git_url,
-                     relative_src_dir]
+        clone_cmd = ['git', 'clone', '--single-branch']
+        if self.package_info.git_commit is None:
+            clone_cmd.append('--recursive')
+        clone_cmd.extend(['--branch', self.package_info.git_tag, self.package_info.git_url, relative_src_dir])
 
         clone_result = subprocess.run(subp_args(clone_cmd),
                                       shell=True,
@@ -578,13 +578,18 @@ class BuildInfo(object):
         if self.package_info.git_commit is not None:
             # Allow the package to specify a specific commit to check out. This is useful for upstream repos that do
             # not tag their releases.
-            checkout_result = subprocess.run(
-                ['git', 'checkout', self.package_info.git_commit],
-                capture_output=True,
-                cwd=self.src_folder)
+            self.checkout_pinned_source(self.package_info.git_commit)
 
-            if checkout_result.returncode != 0:
-                raise BuildError(f"Error checking out {self.package_info.git_commit}: {checkout_result.stderr.decode('UTF-8', 'ignore')}")
+    def run_source_git(self, *args):
+        command = ['git', *args]
+        result = subprocess.run(command, cwd=self.src_folder, capture_output=True)
+        if result.returncode != 0:
+            raise BuildError(f"Error running {shlex.join(command)}: {result.stderr.decode('UTF-8', 'ignore')}")
+
+    def checkout_pinned_source(self, commit):
+        self.run_source_git('checkout', '--detach', commit)
+        self.run_source_git('submodule', 'sync', '--recursive')
+        self.run_source_git('submodule', 'update', '--init', '--recursive')
 
     def prepare_temp_folders(self):
         """
@@ -653,17 +658,10 @@ class BuildInfo(object):
 
                 commit = self.package_info.git_commit
                 if commit:
-                    git_update_commands = [
-                        ['git', 'fetch', self.package_info.git_url, commit],
-                        ['git', 'checkout', '--detach', 'FETCH_HEAD'],
-                    ]
+                    self.run_source_git('fetch', self.package_info.git_url, commit)
+                    self.checkout_pinned_source('FETCH_HEAD')
                 else:
-                    git_update_commands = [['git', 'pull']]
-
-                for command in git_update_commands:
-                    result = subprocess.run(command, cwd=self.src_folder, capture_output=True)
-                    if result.returncode != 0:
-                        raise BuildError(f"Error running {shlex.join(command)}: {result.stderr.decode('UTF-8', 'ignore')}")
+                    self.run_source_git('pull')
             else:
                 self.clone_to_local()
         elif self.package_info.src_package_url:
