@@ -10,19 +10,6 @@ set(OPENSSL_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/OpenSSL/include")
 set(OPENSSL_LIBS_DIR "${CMAKE_CURRENT_LIST_DIR}/OpenSSL/lib")
 set(OPENSSL_CRYPTO_LIBRARY "${OPENSSL_LIBS_DIR}/libcrypto${CMAKE_STATIC_LIBRARY_SUFFIX}")
 set(OPENSSL_SSL_LIBRARY "${OPENSSL_LIBS_DIR}/libssl${CMAKE_STATIC_LIBRARY_SUFFIX}")
-set(_openssl_bundled_libraries "")
-foreach(_openssl_dependency IN ITEMS z brotlienc brotlidec brotlicommon zstd)
-    set(_openssl_dependency_file
-        "${OPENSSL_LIBS_DIR}/dependencies/${CMAKE_STATIC_LIBRARY_PREFIX}${_openssl_dependency}${CMAKE_STATIC_LIBRARY_SUFFIX}"
-    )
-    if (NOT EXISTS "${_openssl_dependency_file}")
-        set(_openssl_bundled_libraries _openssl_bundled_libraries-NOTFOUND)
-        break()
-    endif()
-    list(APPEND _openssl_bundled_libraries "${_openssl_dependency_file}")
-endforeach()
-unset(_openssl_dependency)
-unset(_openssl_dependency_file)
 
 foreach(_openssl_library IN ITEMS OPENSSL_CRYPTO_LIBRARY OPENSSL_SSL_LIBRARY)
     if (NOT EXISTS "${${_openssl_library}}")
@@ -56,7 +43,6 @@ find_package_handle_standard_args(
         OPENSSL_INCLUDE_DIR
         OPENSSL_CRYPTO_LIBRARY
         OPENSSL_SSL_LIBRARY
-        _openssl_bundled_libraries
     VERSION_VAR OPENSSL_VERSION
     HANDLE_VERSION_RANGE
 )
@@ -64,8 +50,7 @@ if (NOT OpenSSL_FOUND)
     return()
 endif()
 
-set(_openssl_crypto_dependencies ${_openssl_bundled_libraries})
-unset(_openssl_bundled_libraries)
+set(_openssl_crypto_dependencies "")
 if (WIN32)
     list(APPEND _openssl_crypto_dependencies ws2_32 gdi32 advapi32 crypt32 user32)
 elseif (EMSCRIPTEN)

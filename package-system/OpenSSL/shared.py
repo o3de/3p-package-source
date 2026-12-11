@@ -6,6 +6,9 @@
 #
 #
 
+from collections.abc import Mapping
+from pathlib import Path
+
 CONFIGURE_TARGETS = {
     "android-a64": "android-arm64",
     "android-x64": "android-x86_64",
@@ -27,3 +30,13 @@ APPLE_TARGETS = {
 
 ANDROID_ABIS = {"android-a64": "arm64-v8a", "android-x64": "x86_64"}
 ANDROID_API = "24"
+
+
+def emscripten_cmake_options(env: Mapping[str, str]) -> list[str]:
+    emsdk = Path(env["EMSDK"]).resolve()
+    toolchain = emsdk / "upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+    node = Path(env["EMSDK_NODE"]).resolve()
+    return [
+        f"-DCMAKE_TOOLCHAIN_FILE={toolchain.as_posix()}",
+        f"-DCMAKE_CROSSCOMPILING_EMULATOR={node.as_posix()}",
+    ]

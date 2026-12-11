@@ -13,9 +13,32 @@ import subprocess
 import sys
 from pathlib import Path
 
-from shared import ANDROID_ABIS, ANDROID_API, APPLE_TARGETS, CONFIGURE_TARGETS
+from shared import (
+    ANDROID_ABIS,
+    ANDROID_API,
+    APPLE_TARGETS,
+    CONFIGURE_TARGETS,
+    emscripten_cmake_options,
+)
 
 RECIPE_DIR = Path(__file__).resolve().parent
+
+
+def verify_static_libraries(install_dir: Path, is_windows: bool) -> None:
+    archive_suffix = ".lib" if is_windows else ".a"
+    expected = {f"lib/libcrypto{archive_suffix}", f"lib/libssl{archive_suffix}"}
+    library_suffixes = {".a", ".lib", ".dll", ".dylib", ".so"}
+    libraries = {
+        path.relative_to(install_dir).as_posix()
+        for path in install_dir.rglob("*")
+        if (path.suffix.lower() in library_suffixes or ".so." in path.name)
+        and path.is_file()
+    }
+    if libraries != expected:
+        raise SystemExit(
+            f"Expected only {', '.join(sorted(expected))} in {install_dir}.\n"
+            f"Found {', '.join(sorted(libraries)) or 'no libraries'}."
+        )
 
 
 def verify_apple_binary(target: str, binary: Path) -> None:
@@ -85,6 +108,8 @@ def test_package(target: str, temp_dir: Path, package_root: Path) -> None:
     can_run_tests = not target.startswith(("ios-", "android-"))
     is_elf_target = target.startswith(("linux-", "android-"))
 
+    verify_static_libraries(package_root / "OpenSSL", is_windows)
+
     configure_options = [
         "-G",
         "Ninja",
@@ -117,15 +142,9 @@ def test_package(target: str, temp_dir: Path, package_root: Path) -> None:
 
     if target.startswith("emscripten-w"):
         arch_flag = f"-m{target.removeprefix('emscripten-w')}"
-        emsdk = Path(os.environ["EMSDK"]).resolve()
-        toolchain = (
-            emsdk / "upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
-        )
-        node = Path(os.environ["EMSDK_NODE"]).resolve()
         configure_options.extend(
             [
-                f"-DCMAKE_TOOLCHAIN_FILE={toolchain.as_posix()}",
-                f"-DCMAKE_CROSSCOMPILING_EMULATOR={node.as_posix()}",
+                *emscripten_cmake_options(os.environ),
                 f"-DCMAKE_C_FLAGS={arch_flag}",
             ]
         )
