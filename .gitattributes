@@ -1,2 +1,3 @@
 package-system/Crashpad/add_o3de_handler_extensions.patch eol=lf
+package-system/oneTBB/package.patch eol=lf
 package-system/pyside6/pyside6.patch eol=lf
