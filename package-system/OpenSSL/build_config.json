@@ -1,71 +1,140 @@
 {
-   "git_url":"https://github.com/openssl/openssl.git",
-   "git_tag":"openssl-3.6.3",
-   "package_name":"OpenSSL",
-   "package_version":"3.6.3-rev1",
-   "package_url":"https://github.com/openssl/openssl.git",
-   "package_license":"Apache-2.0",
-   "package_license_file":"LICENSE.txt",
-   "cmake_find_target":"FindOpenSSL.cmake",
-   "Platforms":{
-      "Darwin":{
-         "Mac":{
-            "package_version": "3.6.3-rev1",
-            "git_tag":"openssl-3.6.3",
-            "cmake_find_template":"FindOpenSSL.cmake.template",
-            "custom_build_cmd": [
-               "./build-mac.sh"
-            ],
-            "custom_additional_template_map": {
-               "OPENSSL_VERSION_STRING": "3.6.3",
-               "CRYPTO_LIBRARY_DEPENDENCIES": ""
+    "src_package_url": "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz",
+    "src_package_sha256": "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62",
+    "src_package_strip_top_level": true,
+    "package_name": "OpenSSL",
+    "package_version": "4.1.1-rev2",
+    "package_url": "https://github.com/openssl/openssl",
+    "package_license": "Apache-2.0",
+    "package_license_file": "LICENSE.txt",
+    "cmake_find_source": "FindOpenSSL.cmake",
+    "cmake_find_target": "FindOpenSSL.cmake",
+    "Platforms": {
+        "Windows": {
+            "windows-x64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "windows-x64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "windows-x64"
+                ]
             }
-         },
-         "Mac-arm64": "@Mac"
-      },
-      "Linux":{
-         "Linux":{
-            "cmake_find_template":"FindOpenSSL.cmake.template",
-            "custom_build_cmd": [
-               "./build-linux.sh",
-               "openssl_3_6_3",
-               "18.04",
-               "x86_64"
-            ],
-            "custom_install_cmd": [
-               "./install-linux.sh",
-               "build"
-            ],
-            "custom_test_cmd" : [
-               "./test-linux.sh",
-               "x86_64"
-            ],
-            "custom_additional_template_map": {
-               "OPENSSL_VERSION_STRING": "3.6.3",
-               "CRYPTO_LIBRARY_DEPENDENCIES": ""
+        },
+        "Linux": {
+            "linux-x64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "linux-x64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "linux-x64"
+                ]
+            },
+            "android-a64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "android-a64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "android-a64"
+                ]
+            },
+            "android-x64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "android-x64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "android-x64"
+                ]
+            },
+            "emscripten-w32": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "emscripten-w32"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "emscripten-w32"
+                ]
+            },
+            "emscripten-w64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "emscripten-w64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "emscripten-w64"
+                ]
+            },
+            "linux-a64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "linux-a64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "linux-a64"
+                ]
             }
-         },
-         "Linux-aarch64":{
-            "cmake_find_template":"FindOpenSSL.cmake.template",
-            "custom_build_cmd": [
-               "./build-linux.sh",
-               "openssl_3_6_3",
-               "18.04",
-               "aarch64"
-            ],
-            "custom_install_cmd": [
-               "./install-linux.sh",
-               "build"
-            ],
-            "custom_test_cmd" : [
-               "./test-linux.sh",
-               "aarch64"
-            ],
-            "custom_additional_template_map": {
-               "OPENSSL_VERSION_STRING": "3.6.3",
-               "CRYPTO_LIBRARY_DEPENDENCIES": ""
+        },
+        "Darwin": {
+            "mac-a64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "mac-a64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "mac-a64"
+                ]
+            },
+            "ios-a64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "ios-a64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "ios-a64"
+                ]
+            },
+            "ios-simulator-a64": {
+                "custom_build_cmd": [
+                    "{python}",
+                    "build.py",
+                    "ios-simulator-a64"
+                ],
+                "custom_test_cmd": [
+                    "{python}",
+                    "test.py",
+                    "ios-simulator-a64"
+                ]
             }
-         }
-      }
-   }
+        }
+    }
 }
