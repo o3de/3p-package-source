@@ -22,7 +22,6 @@
     "cmake_generate_args_common": [
         "-GNinja",
         "-DCMAKE_INSTALL_LIBDIR=lib",
-        "-DBUILD_SHARED_LIBS=ON",
         "-DTBB_TEST=OFF",
         "-DTBB_EXAMPLES=OFF",
         "-DTBB_STRICT=OFF",
@@ -37,6 +36,7 @@
         "third-party-programs.txt",
         "include/*",
         "lib/cmake/TBB/*.cmake",
+        "lib/libtbb.a",
         "lib/libtbb.so",
         "lib/libtbb.dylib",
         "lib/tbb.framework/*",
@@ -60,6 +60,13 @@
             }
         },
         "Linux": {
+            "emscripten-w32": {
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DBUILD_SHARED_LIBS=OFF",
+                    "-DCMAKE_TOOLCHAIN_FILE=\"$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake\""
+                ]
+            },
             "linux-x64": {
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release"
