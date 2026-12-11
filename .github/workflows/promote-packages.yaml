@@ -1,69 +1,108 @@
 # This automation promotes 3p packages based on a merge to default branches
 
-name: Promote 3P Packages
+name: Promote Packages
 
 on:
-  # Allows you to run this workflow manually from the Actions screen
   workflow_dispatch:
     inputs:
-      PR-num:
+      pr-id:
         type: string
         required: false
-        description: PR number to pull from. Leave blank to pull from last successful run
-      Run-id-num:
+        description: Pull request number. Provide this or a build run ID.
+      run-id:
         type: string
         required: false
-        description: Run id number (located in the build url) to pull from. Leave blank to pull from last successful run
+        description: Successful PR build run ID from the Actions URL.
 
   push:
     branches:
       - main
       - development
     paths:
-      - 'package_build_list_host_*.json'
+      - "package_build_list_host_*.json"
 
 jobs:
+  select-build:
+    name: Select Package Build
+    runs-on: ubuntu-slim
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      run-id: ${{ steps.build.outputs.run-id }}
+    steps:
+      - name: Checkout Promotion Scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Resolve Package Build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr-id }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: node .github/scripts/select-package-build.mjs
+
   deploy-dev:
-    name: Deploying to dev S3 bucket
+    name: Deploy to Development
+    needs: select-build
+    if: needs.select-build.outputs.run-id != ''
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     environment: development
     env:
       PACKAGE_PATH: packages/
     outputs:
       filelist: "${{ steps.dev-upload.outputs.filelist }}"
     steps:
-      - name: Download packages
-        uses: dawidd6/action-download-artifact@v2.28.0
+      - name: Download Packages
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           workflow: build-package.yaml
-          pr: ${{ inputs.PR-num }}
-          run_id: ${{ inputs.Run-id-num }}
-          check_artifacts: true
+          run_id: ${{ needs.select-build.outputs.run-id }}
           path: ${{ env.PACKAGE_PATH }}
 
-      - name: Check if package already exists in prod
+      - name: Check for Existing Packages
+        shell: bash
         env:
           PROD_CDN: ${{ vars.PROD_CDN }} # Change this to compare on your own endpoint
         run: |
-          find ${{ env.PACKAGE_PATH }} -type f | while read file; do
+          find "$PACKAGE_PATH" -type f -print0 | while IFS= read -r -d '' file; do
             filename=$(basename "$file")
-            url="${{ env.PROD_CDN }}/${filename}"
-            if curl --head --silent --fail ${url} > /dev/null 2>&1; then
-              echo ${filename} already exists in prod. Check the rev in the json file to ensure it is incremented
+            url="${PROD_CDN%/}/$filename"
+            if ! status=$(curl --head --silent --show-error --max-time 30 \
+              --output /dev/null --write-out '%{http_code}' "$url"); then
+              echo "::error::Could not check production for $filename."
               exit 1
-            else
-              echo ${filename} does not exist in CDN, continuing...
             fi
-           done
+            case "$status" in
+              2??)
+                echo "::error::$filename already exists in production. Bump the package revision in the manifest."
+                exit 1
+                ;;
+              403|404)
+                # The package CDN may return 403 for missing S3 objects.
+                echo "No production package found for $filename."
+                ;;
+              *)
+                echo "::error::Production returned HTTP $status while checking $filename."
+                exit 1
+                ;;
+            esac
+          done
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-           aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
-           aws-secret-access-key:  ${{ secrets.AWS_CREDS_SECRET_KEY }}
-           aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
+          aws-access-key-id: ${{ secrets.AWS_CREDS_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.AWS_CREDS_SECRET_KEY }}
+          aws-region: ${{ secrets.AWS_CREDS_REGION_NAME }}
 
-      - name: Copy to S3
+      - name: Upload Packages to S3
         id: dev-upload
         shell: bash
         run: |
@@ -177,7 +216,7 @@ jobs:
           delete-branch: true
 
   deploy-prod:
-    name: Deploying to prod S3 bucket
+    name: Deploy to Production
     needs: [deploy-dev, create-o3de-3p-pr]
     runs-on: ubuntu-latest
     environment: production
@@ -185,15 +224,15 @@ jobs:
       UPLOADED_FILES: "${{ needs.deploy-dev.outputs.filelist }}"
     steps:
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-           aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
-           aws-secret-access-key:  ${{ secrets.AWS_CREDS_SECRET_KEY }}
-           aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
+          aws-access-key-id: ${{ secrets.AWS_CREDS_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.AWS_CREDS_SECRET_KEY }}
+          aws-region: ${{ secrets.AWS_CREDS_REGION_NAME }}
 
-      - name: Promote dev package to prod
+      - name: Promote Packages
         run: |
           IFS=',' read -ra FILES <<< "$UPLOADED_FILES"
           for filename in "${FILES[@]}"; do
-              aws s3 cp "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" "s3://${{ secrets.AWS_PACKAGE_PROD_S3_BUCKET }}/$filename" --acl bucket-owner-full-control
+            aws s3 cp "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" "s3://${{ secrets.AWS_PACKAGE_PROD_S3_BUCKET }}/$filename" --acl bucket-owner-full-control
           done
