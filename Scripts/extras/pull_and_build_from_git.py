@@ -76,10 +76,13 @@ The following keys can exist at the root level or the target-platform level:
 * cmake_src_subfolder   : (optional) Some packages don't have a CMakeLists at the root and instead its in a subfolder.
                                     In this case, set this to be the relative path from the src root to the folder that
                                     contains the CMakeLists.txt.
+* cmake_single_config   : (optional) Set to true to configure a single-config generator once per build configuration.
+                          Combines cmake_generate_args and cmake_generate_args_common, then appends any configuration-specific arguments.
+                          Defaults CMAKE_BUILD_TYPE to the current build_configs entry unless supplied in those arguments.
 * cmake_generate_args_common : (optional) When used at the root, this provides a set of cmake arguments for generation which will
                                 apply to ALL platforms and configs (appended to cmake_generate_args).
                                 Can be overriden by a specific platform by specifying it in the platform specific section.
-                                The final args will be (cmake_generate_args || cmake_generation_args_CONFIG) + cmake_generate_args_common
+                                By default, the final args are (cmake_generate_args || cmake_generate_args_CONFIG) + cmake_generate_args_common.
 * cmake_build_args_common : (optional) When used at the root, provides a set of cmake arguments for building which will apply to ALL
                             platforms and configurations.
                             The final args will be (cmake_build_args || cmake_build_args_CONFIG) + cmake_build_args_common
@@ -311,6 +314,7 @@ class PackageInfo(object):
         self.depends_on_packages = _get_value("depends_on_packages", required=False)
         self.additional_download_packages = _get_value("additional_download_packages", required=False)
         self.cmake_src_subfolder = _get_value("cmake_src_subfolder", required=False)
+        self.cmake_single_config = _get_value("cmake_single_config", required=False, default=False)
         self.cmake_generate_args_common = _get_value("cmake_generate_args_common", required=False)
         self.cmake_build_args_common = _get_value("cmake_build_args_common", required=False)
         self.build_configs = _get_value("build_configs", required=False, default=['Debug', 'Release'])
@@ -784,8 +788,7 @@ class BuildInfo(object):
         Build and install to a local folder to prepare for packaging
         """
 
-        is_multi_config = 'cmake_generate_args' in self.platform_config
-        if not is_multi_config:
+        if not self.package_info.cmake_single_config and 'cmake_generate_args' not in self.platform_config:
             if 'cmake_generate_args_debug' not in self.platform_config and 'cmake_generate_args_release' not in self.platform_config:
                 raise BuildError("Invalid configuration")
 
@@ -808,17 +811,28 @@ class BuildInfo(object):
             print(f'Configuring {config.lower()} ... ')
             if not can_skip_generate:
                 cmake_generator_args = self.platform_config.get(f'cmake_generate_args_{config.lower()}')
-                if not cmake_generator_args:
-                    cmake_generator_args = self.platform_config.get('cmake_generate_args')
-                    # Can skip generate the next time since there is only 1 unique cmake generation
-                    can_skip_generate = True
+                if self.package_info.cmake_single_config:
+                    cmake_generator_args = (
+                        (self.platform_config.get('cmake_generate_args') or [])
+                        + (self.package_info.cmake_generate_args_common or [])
+                        + (cmake_generator_args or [])
+                    )
+                    arguments = shlex.shlex(' '.join(cmake_generator_args), posix=True)
+                    arguments.whitespace_split = True
+                    arguments.commenters = ''
+                    if platform.system() == 'Windows':
+                        # Windows command lines use double quotes and leave path separators literal.
+                        arguments.quotes = '"'
+                        arguments.escape = ''
+                    if not re.search(r'^-D\s*CMAKE_BUILD_TYPE[:=]', '\n'.join(arguments), re.MULTILINE):
+                        cmake_generator_args.append(f'-DCMAKE_BUILD_TYPE={config}')
+                else:
+                    if not cmake_generator_args:
+                        cmake_generator_args = self.platform_config.get('cmake_generate_args')
+                        can_skip_generate = not self.package_info.clean_between_configurations
 
-                if self.package_info.clean_between_configurations:
-                    can_skip_generate = False
-
-                # if there is a cmake_generate_args_common key in the build config, then start with that.
-                if self.package_info.cmake_generate_args_common:
-                    cmake_generator_args = cmake_generator_args + self.package_info.cmake_generate_args_common
+                    if self.package_info.cmake_generate_args_common:
+                        cmake_generator_args = cmake_generator_args + self.package_info.cmake_generate_args_common
 
                 validate_args(cmake_generator_args)
 
@@ -1108,7 +1122,9 @@ class BuildInfo(object):
         Build for the current platform (host+target)
         """
 
-        has_cmake_arguments = self.check_build_keys(['cmake_generate_args', 'cmake_build_args'])
+        has_cmake_arguments = self.package_info.cmake_single_config or self.check_build_keys(
+            ['cmake_generate_args', 'cmake_build_args']
+        )
 
         has_custom_arguments = self.check_build_keys(['custom_build_cmd', 'custom_install_cmd'])
 
