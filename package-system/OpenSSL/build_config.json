@@ -3,7 +3,7 @@
     "src_package_sha256": "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62",
     "src_package_strip_top_level": true,
     "package_name": "OpenSSL",
-    "package_version": "4.1.1-rev1",
+    "package_version": "4.1.1-rev2",
     "package_url": "https://github.com/openssl/openssl",
     "package_license": "Apache-2.0",
     "package_license_file": "LICENSE.txt",
