@@ -41,7 +41,7 @@ block()
     get_target_property(library OpenColorIO::OpenColorIO IMPORTED_LOCATION_RELEASE)
     cmake_path(IS_PREFIX OpenColorIO_package_dir "${library}" NORMALIZE bundled_library)
     if(NOT bundled_library)
-        message(FATAL_ERROR "OpenColorIO::OpenColorIO already refers to a different package: ${library}")
+        message(FATAL_ERROR "OpenColorIO::OpenColorIO points to ${library}, outside ${OpenColorIO_package_dir}.")
     endif()
 
     get_target_property(imported_global OpenColorIO::OpenColorIO IMPORTED_GLOBAL)
@@ -49,25 +49,19 @@ block()
         get_target_property(import_directory OpenColorIO::OpenColorIO SOURCE_DIR)
         if(NOT import_directory STREQUAL CMAKE_CURRENT_SOURCE_DIR)
             message(FATAL_ERROR
-                "OpenColorIO::OpenColorIO was imported locally in ${import_directory}. "
-                "Use find_package(OpenColorIO CONFIG GLOBAL) there before loading the package."
+                "OpenColorIO::OpenColorIO is local to ${import_directory}. "
+                "Use find_package(OpenColorIO CONFIG GLOBAL) there."
             )
         endif()
         set_property(TARGET OpenColorIO::OpenColorIO PROPERTY IMPORTED_GLOBAL TRUE)
     endif()
 endblock()
 
-get_target_property(configurations OpenColorIO::OpenColorIO IMPORTED_CONFIGURATIONS)
 set_target_properties(OpenColorIO::OpenColorIO PROPERTIES
     MAP_IMPORTED_CONFIG_PROFILE RELEASE
     MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE
     MAP_IMPORTED_CONFIG_MINSIZEREL RELEASE
+    MAP_IMPORTED_CONFIG_DEBUG "DEBUG;RELEASE"
 )
-if(NOT "DEBUG" IN_LIST configurations)
-    set_property(
-        TARGET OpenColorIO::OpenColorIO
-        PROPERTY MAP_IMPORTED_CONFIG_DEBUG RELEASE
-    )
-endif()
 
 add_library(3rdParty::OpenColorIO ALIAS OpenColorIO::OpenColorIO)

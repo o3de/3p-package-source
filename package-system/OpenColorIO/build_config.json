@@ -35,14 +35,10 @@
         "include/OpenColorIO/*",
         "lib/cmake/OpenColorIO/*.cmake",
         "lib/libOpenColorIO.so",
-        "lib/libOpenColorIO.so.dbg",
         "lib/libOpenColorIO.dylib",
-        "lib/libOpenColorIO.dylib.dSYM/*",
         "lib/OpenColorIO.framework/*",
-        "lib/OpenColorIO.framework.dSYM/*",
         "lib/OpenColorIO*.lib",
-        "bin/OpenColorIO*.dll",
-        "bin/OpenColorIO*.pdb"
+        "bin/OpenColorIO*.dll"
     ],
     "Platforms": {
         "Windows": {
@@ -54,7 +50,7 @@
                 "clean_between_configurations": true,
                 "cmake_generate_args_debug": [
                     "-DCMAKE_BUILD_TYPE=Debug",
-                    "-DOCIO_LIBNAME_SUFFIX=d"
+                    "-DOCIO_LIBNAME_SUFFIX=_d"
                 ],
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release"
@@ -96,7 +92,7 @@
                     "-DCMAKE_SYSTEM_NAME=iOS",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
                     "-DCMAKE_OSX_SYSROOT=iphoneos",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=26.0"
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
                 ]
             },
             "ios-simulator-a64": {
@@ -105,14 +101,14 @@
                     "-DCMAKE_SYSTEM_NAME=iOS",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
                     "-DCMAKE_OSX_SYSROOT=iphonesimulator",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=26.0"
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
                 ]
             },
             "mac-a64": {
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=26.0"
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
                 ]
             }
         }

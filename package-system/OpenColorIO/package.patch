@@ -31,17 +31,10 @@
  
      # As per instructions on sse2neon's GitHub page, the following compiler flags should be used:
      # "-march=armv8-a+fp+simd+crypto+crc". These flags are required for some ARM platforms that do
-@@ -468,6 +472,24 @@
+@@ -468,6 +472,17 @@
  # don't generally produce global targets. To guarantee all imported targets are 
  # global, this module is included at the project root level.
  
-+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Android|iOS)$")
-+    set(ocio_package_release_symbols ON)
-+    string(APPEND CMAKE_C_FLAGS_RELEASE " -g")
-+    string(APPEND CMAKE_CXX_FLAGS_RELEASE " -g")
-+    list(APPEND ocio_dependency_cmake_args -DCMAKE_C_FLAGS_RELEASE_INIT=-g -DCMAKE_CXX_FLAGS_RELEASE_INIT=-g)
-+endif()
-+
 +if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 +    list(APPEND ocio_dependency_cmake_args
 +        -DCMAKE_SYSTEM_NAME=iOS
@@ -56,7 +49,7 @@
  include(FindExtPackages)
  
  
-@@ -555,3 +577,78 @@
+@@ -555,3 +570,51 @@
      FILES "${OCIO_PROJECT_CONFIG}" "${OCIO_VERSION_CONFIG}"
      DESTINATION "${OCIO_CONFIG_INSTALL_DIR}"
  )
@@ -106,33 +99,6 @@
 +    file(APPEND "${license_file}" "${header}\n\n${notice}\n\n")
 +endforeach()
 +
-+if("@ocio_package_release_symbols@")
-+    set(libdir "${install_dir}/@CMAKE_INSTALL_LIBDIR@")
-+    set(library_name "$<TARGET_FILE_NAME:OpenColorIO>")
-+    set(library "${libdir}/${library_name}")
-+    if("@APPLE@")
-+        set(symbols "${library}.dSYM")
-+        if("@CMAKE_SYSTEM_NAME@" STREQUAL "iOS")
-+            set(framework "${libdir}/${library_name}.framework")
-+            set(library "${framework}/${library_name}")
-+            set(symbols "${framework}.dSYM")
-+        endif()
-+        execute_process(
-+            COMMAND /usr/bin/xcrun dsymutil --verify "${library}" -o "${symbols}"
-+            COMMAND_ERROR_IS_FATAL ANY
-+        )
-+        execute_process(COMMAND "@CMAKE_STRIP@" -S "${library}" COMMAND_ERROR_IS_FATAL ANY)
-+    else()
-+        execute_process(
-+            COMMAND "@CMAKE_OBJCOPY@" --only-keep-debug "${library}" "${library}.dbg"
-+            COMMAND_ERROR_IS_FATAL ANY
-+        )
-+        execute_process(
-+            COMMAND "@CMAKE_OBJCOPY@" --strip-debug "--add-gnu-debuglink=${library}.dbg" "${library}"
-+            COMMAND_ERROR_IS_FATAL ANY
-+        )
-+    endif()
-+endif()
 +]=] ocio_package_install_code @ONLY)
 +install(CODE "${ocio_package_install_code}")
 --- a/share/cmake/modules/FindExtPackages.cmake
@@ -220,13 +186,6 @@
      target_link_libraries(OpenColorIO
          PRIVATE
              "-framework ColorSync"
-@@ -371,5 +368,5 @@
- if(MSVC AND BUILD_TYPE_DEBUG AND BUILD_SHARED_LIBS)
-     set_target_properties(OpenColorIO PROPERTIES
--        PDB_NAME ${PROJECT_NAME}${OCIO_LIBNAME_SUFFIX}_${OpenColorIO_VERSION_MAJOR}_${OpenColorIO_VERSION_MINOR}
-+        PDB_NAME ${PROJECT_NAME}${OCIO_LIBNAME_SUFFIX}
-     )
- endif()
 @@ -450,10 +447,21 @@
      install(FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION ${CMAKE_INSTALL_BINDIR} OPTIONAL)
  endif()
