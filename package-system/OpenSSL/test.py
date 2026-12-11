@@ -135,7 +135,7 @@ def test_package(target: str, temp_dir: Path, package_root: Path) -> None:
 
     configurations = ("Release", "Debug") if is_windows else ("Release",)
     for configuration in configurations:
-        smoke_dir = temp_dir / "smoke" / configuration
+        smoke_dir = temp_dir / "build" / "smoke" / configuration
         configure_command = [
             "cmake",
             "-S",
