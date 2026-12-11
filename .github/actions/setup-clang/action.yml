@@ -1,0 +1,43 @@
+#
+# Copyright (c) Contributors to the Open 3D Engine Project.
+# For complete copyright and license terms please see the LICENSE at the root of this distribution.
+#
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+#
+
+name: Setup Clang
+description: "-"
+
+inputs:
+  version:
+    required: false
+    default: "18"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Clang
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        CLANG_VERSION: ${{ inputs.version }}
+      run: |
+        installer=$(mktemp "$RUNNER_TEMP/llvm.XXXXXX")
+        trap 'rm -f "$installer"' EXIT
+        wget -qO "$installer" https://apt.llvm.org/llvm.sh
+        sudo bash "$installer" "$CLANG_VERSION"
+        sudo apt-get install -y "lld-$CLANG_VERSION" "clang-tools-$CLANG_VERSION" "libclang-$CLANG_VERSION-dev"
+
+        sudo update-alternatives --install /usr/bin/clang clang "/usr/bin/clang-$CLANG_VERSION" 100
+        sudo update-alternatives --install /usr/bin/clang++ clang++ "/usr/bin/clang++-$CLANG_VERSION" 100
+        sudo update-alternatives --set clang "/usr/bin/clang-$CLANG_VERSION"
+        sudo update-alternatives --set clang++ "/usr/bin/clang++-$CLANG_VERSION"
+
+        cc=$(command -v "clang-$CLANG_VERSION")
+        cxx=$(command -v "clang++-$CLANG_VERSION")
+        {
+          echo "CC=$cc"
+          echo "CXX=$cxx"
+        } >> "$GITHUB_ENV"
+        clang --version

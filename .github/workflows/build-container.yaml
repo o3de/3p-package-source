@@ -14,15 +14,15 @@ on:
 
 jobs:
   build-container:
-    name: Build Ubuntu container for aarch64
+    name: Build an ARM64 Ubuntu Container
     runs-on: ubuntu-latest
     permissions:
       contents: read
       # We use ghcr.io to store the docker image cache for ARM builds
       packages: write
     steps:
-      - name: Run build command (aarch64)
-        uses: uraimo/run-on-arch-action@v2.5.1
+      - name: Build and Test the Container
+        uses: uraimo/run-on-arch-action@9893a0f995e5148dcc313ba661820f3992cffcc1 # v3.3
         with:
           env: |
             GITHUB_WORKFLOW: ${{ github.workflow }} # Sets the docker image to the name of the workflow

@@ -1,0 +1,60 @@
+#
+# Copyright (c) Contributors to the Open 3D Engine Project.
+# For complete copyright and license terms please see the LICENSE at the root of this distribution.
+#
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+#
+
+name: Setup Android NDK
+description: "-"
+
+inputs:
+  version:
+    required: false
+    default: "30.0.16248370"
+
+runs:
+  using: composite
+  steps:
+    - name: Install NDK
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        ANDROID_NDK_VERSION: ${{ inputs.version }}
+      run: |
+        # The Windows runner ships r30, but its default NDK variables point to an older version.
+        $ndkRoot = Join-Path $env:ANDROID_HOME "ndk/$env:ANDROID_NDK_VERSION"
+        $toolchain = Join-Path $ndkRoot 'build/cmake/android.toolchain.cmake'
+        if (-not (Test-Path -LiteralPath $toolchain -PathType Leaf)) {
+          throw "Android NDK $env:ANDROID_NDK_VERSION is missing from $ndkRoot"
+        }
+
+        "ANDROID_NDK=$ndkRoot" >> $env:GITHUB_ENV
+        "ANDROID_NDK_HOME=$ndkRoot" >> $env:GITHUB_ENV
+        "ANDROID_NDK_ROOT=$ndkRoot" >> $env:GITHUB_ENV
+        "ANDROID_NDK_LATEST_HOME=$ndkRoot" >> $env:GITHUB_ENV
+
+    - name: Install NDK
+      if: runner.os == 'Linux' && runner.arch == 'X64'
+      shell: bash
+      env:
+        ANDROID_NDK_VERSION: ${{ inputs.version }}
+      run: |
+        ndk_root="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+        toolchain="$ndk_root/build/cmake/android.toolchain.cmake"
+        if [[ ! -f "$toolchain" ]]; then
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$ANDROID_HOME" --install "ndk;$ANDROID_NDK_VERSION"
+          if [[ ! -f "$toolchain" ]]; then
+            echo "Missing Android NDK toolchain at $toolchain" >&2
+            exit 1
+          fi
+        fi
+
+        {
+          echo "ANDROID_NDK=$ndk_root"
+          echo "ANDROID_NDK_HOME=$ndk_root"
+          echo "ANDROID_NDK_ROOT=$ndk_root"
+          echo "ANDROID_NDK_LATEST_HOME=$ndk_root"
+        } >> "$GITHUB_ENV"

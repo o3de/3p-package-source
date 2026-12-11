@@ -1,0 +1,39 @@
+#
+# Copyright (c) Contributors to the Open 3D Engine Project.
+# For complete copyright and license terms please see the LICENSE at the root of this distribution.
+#
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+#
+
+name: Setup sccache
+description: "-"
+
+inputs:
+  key:
+    required: true
+  max-size:
+    required: false
+    default: 2048M
+
+runs:
+  using: composite
+  steps:
+    - name: Restore sccache
+      id: cache
+      if: runner.os != 'Linux' || runner.arch != 'ARM64'
+      uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
+      with:
+        variant: sccache
+        max-size: ${{ inputs.max-size }}
+        key: ${{ inputs.key }}
+        restore-keys: ${{ inputs.key }}
+
+    - name: Set CMake Compiler Launchers
+      if: steps.cache.outcome == 'success'
+      shell: bash
+      run: |
+        {
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache"
+          echo "CMAKE_C_COMPILER_LAUNCHER=sccache"
+        } >> "$GITHUB_ENV"
