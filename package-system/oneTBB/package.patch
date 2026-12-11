@@ -19,7 +19,7 @@
                  COMPONENT devel)
 --- a/src/tbb/CMakeLists.txt
 +++ b/src/tbb/CMakeLists.txt
-@@ -52,7 +52,6 @@
+@@ -52,10 +52,13 @@
  
  if (WIN32)
      target_sources(tbb PRIVATE tbb.rc)
@@ -27,7 +27,14 @@
  endif()
  
  if (EMSCRIPTEN)
-@@ -100,8 +99,6 @@
+     set(TBB_LIB_COMPILE_FLAGS ${TBB_LIB_COMPILE_FLAGS} -fexceptions)
+     set(TBB_LIB_LINK_FLAGS ${TBB_LIB_LINK_FLAGS} -fexceptions)
++    if (NOT EMSCRIPTEN_WITHOUT_PTHREAD)
++        target_compile_options(tbb PUBLIC -pthread)
++        target_link_options(tbb PUBLIC -pthread)
++    endif()
+ endif()
+@@ -100,8 +103,6 @@
  # Avoid use of target_link_libraries here as it changes /DEF option to \DEF on Windows.
  set_target_properties(tbb PROPERTIES
      DEFINE_SYMBOL ""
@@ -36,7 +43,7 @@
      BUILD_RPATH_USE_ORIGIN TRUE
      BUILD_RPATH $ORIGIN
  )
-@@ -160,7 +157,6 @@
+@@ -160,7 +161,6 @@
  if(TBB_BUILD_APPLE_FRAMEWORKS)
      set_target_properties(tbb PROPERTIES
          FRAMEWORK TRUE
@@ -44,7 +51,7 @@
          XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER com.intel.tbb
          MACOSX_FRAMEWORK_IDENTIFIER com.intel.tbb
          MACOSX_FRAMEWORK_BUNDLE_VERSION ${TBB_BINARY_VERSION}.${TBB_BINARY_MINOR_VERSION}
-@@ -170,25 +166,6 @@
+@@ -170,25 +170,6 @@
  tbb_install_target(tbb)
  
  if (TBB_INSTALL)
@@ -70,7 +77,7 @@
      if(TBB_LINUX_SEPARATE_DBG)
          install(FILES
                  $<TARGET_FILE:tbb>.dbg
-@@ -198,10 +175,6 @@
+@@ -198,10 +179,6 @@
      endif()
      set(_tbb_pc_lib_name tbb)
  
