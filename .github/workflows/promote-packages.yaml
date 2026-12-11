@@ -109,22 +109,28 @@ jobs:
             content=$(cat "$filename")
             file=$(echo "$content" | awk -F'*' '{print $2}' | sed 's/.tar.xz//g') # *<package_name>-<version>-o3de-<rev>-<platform>.tar.xz
             hash=$(echo "$content" | awk '{print $1}') 
-            PACKAGE_NAME=$(echo "$file" | cut -d'-' -f1-2)  # Extract package name without platform
-            PARTIAL_PACKAGE_NAME=$(echo "$PACKAGE_NAME" | cut -d'-' -f1)  # Extract the first part of the package name for matching            
+            PACKAGE_NAME=$(echo "$file" | cut -d'-' -f1-2)
+            PARTIAL_PACKAGE_NAME=$(echo "$PACKAGE_NAME" | cut -d'-' -f1)
+            if [[ $file == *-ios-a64 || $file == *-ios-simulator-a64 || $file == *-android-a64 || $file == *-android-x64 ]]; then
+                continue
+            fi
             PLATFORM=$(echo "$file" | rev | cut -d'-' -f1 | rev)
             
-            # Determine x86 or aarch64 cmake file name based on file suffix
-            if [[ $file == *linux-aarch64 ]]; then
+            if [[ $file == *linux-aarch64 || $file == *-linux-a64 ]]; then
                 CMAKE_FILE=BuiltInPackages_linux_aarch64.cmake
                 PLATFORM=linux
-            elif [[ $file == *linux ]]; then
+            elif [[ $file == *linux || $file == *-linux-x64 ]]; then
                 CMAKE_FILE=BuiltInPackages_linux_x86_64.cmake
-            elif [[ $file == *mac-arm64 ]]; then
+                PLATFORM=linux
+            elif [[ $file == *mac-arm64 || $file == *-mac-a64 ]]; then
                 CMAKE_FILE=BuiltInPackages_mac_arm64.cmake
                 PLATFORM=mac
             elif [[ $file == *mac ]]; then
                 CMAKE_FILE=BuiltInPackages_mac.cmake
                 PLATFORM=mac
+            elif [[ $file == *-windows-x64 ]]; then
+                CMAKE_FILE=BuiltInPackages_windows.cmake
+                PLATFORM=windows
             else
                 CMAKE_FILE=BuiltInPackages_$PLATFORM.cmake
             fi

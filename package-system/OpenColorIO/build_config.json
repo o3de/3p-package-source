@@ -1,0 +1,117 @@
+{
+    "src_package_url": "https://github.com/AcademySoftwareFoundation/OpenColorIO/archive/10a43ec1df03d072ca9a9e2fb3f26e454b0900d8.tar.gz",
+    "src_package_sha1": "900b7c2444eddfa5e659045f1c0b634be52e6725",
+    "src_package_strip_top_level": true,
+    "package_name": "OpenColorIO",
+    "package_version": "2.6.0-rev1",
+    "package_url": "https://opencolorio.org",
+    "package_license": "Custom",
+    "package_license_file": "LICENSE",
+    "patch_file": "package.patch",
+    "cmake_find_source": "FindOpenColorIO.cmake",
+    "cmake_find_target": "FindOpenColorIO.cmake",
+    "build_configs": [
+        "Release"
+    ],
+    "cmake_generate_args_common": [
+        "-GNinja",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=ON",
+        "-DBUILD_TESTING=OFF",
+        "-DOCIO_INSTALL_EXT_PACKAGES=ALL",
+        "-DOCIO_USE_SOVERSION=OFF",
+        "-DOCIO_BUILD_APPS=OFF",
+        "-DOCIO_BUILD_DOCS=OFF",
+        "-DOCIO_BUILD_TESTS=OFF",
+        "-DOCIO_BUILD_GPU_TESTS=OFF",
+        "-DOCIO_BUILD_NUKE=OFF",
+        "-DOCIO_BUILD_OPENFX=OFF",
+        "-DOCIO_BUILD_PYTHON=OFF",
+        "-DOCIO_BUILD_JAVA=OFF"
+    ],
+    "cmake_build_args_common": [],
+    "cmake_install_filter": [
+        "LICENSE",
+        "include/OpenColorIO/*",
+        "lib/cmake/OpenColorIO/*.cmake",
+        "lib/libOpenColorIO.so",
+        "lib/libOpenColorIO.dylib",
+        "lib/OpenColorIO.framework/*",
+        "lib/OpenColorIO*.lib",
+        "bin/OpenColorIO*.dll"
+    ],
+    "Platforms": {
+        "Darwin": {
+            "ios-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphoneos",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
+                ]
+            },
+            "ios-simulator-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_SYSTEM_NAME=iOS",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_SYSROOT=iphonesimulator",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
+                ]
+            },
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ]
+            }
+        },
+        "Linux": {
+            "android-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake\"",
+                    "-DANDROID_ABI=arm64-v8a",
+                    "-DANDROID_PLATFORM=24",
+                    "-DANDROID_STL=c++_shared",
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+                ]
+            },
+            "android-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_TOOLCHAIN_FILE=\"${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake\"",
+                    "-DANDROID_ABI=x86_64",
+                    "-DANDROID_PLATFORM=24",
+                    "-DANDROID_STL=c++_shared",
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+                ]
+            },
+            "linux-a64": "@linux-x64",
+            "linux-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            }
+        },
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Debug",
+                    "Release"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug",
+                    "-DOCIO_LIBNAME_SUFFIX=_d"
+                ],
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            }
+        }
+    }
+}
