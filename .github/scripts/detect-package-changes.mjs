@@ -15,7 +15,6 @@ const manifestPrefix = "package_build_list_host_";
 const manifestSuffix = ".json";
 
 const hostRunners = new Map([
-    ["darwin", "macos-15-intel"],
     ["darwin-arm64", "macos-15"],
     ["linux", "ubuntu-22.04"],
     ["linux-aarch64", "ubuntu-22.04-arm"],

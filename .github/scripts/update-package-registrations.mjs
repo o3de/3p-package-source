@@ -14,6 +14,7 @@ const unregisteredPlatformSuffixes = [
     "-android-x64",
     "-ios-a64",
     "-ios-simulator-a64",
+    "-mac",
     "-emscripten-w32",
     "-emscripten-w64",
 ];
