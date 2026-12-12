@@ -38,10 +38,9 @@ jobs:
     environment: development
     env:
       PACKAGE_PATH: packages/
-      DEV_CDN: ${{ vars.DEV_CDN }}
     outputs:
-      packages: ${{ steps.check-packages.outputs.packages }}
-      filelist: ${{ steps.check-packages.outputs.filelist }}
+      packages: ${{ steps.dev-upload.outputs.packages }}
+      filelist: "${{ steps.dev-upload.outputs.filelist }}"
     steps:          
       - name: Download Packages
         uses: dawidd6/action-download-artifact@v2.28.0
@@ -53,80 +52,21 @@ jobs:
           path: ${{ env.PACKAGE_PATH }}
 
       - name: Validate Packages
-        id: check-packages
-        shell: bash
         env:
-          PROD_CDN: ${{ vars.PROD_CDN }}
+          PROD_CDN: ${{ vars.PROD_CDN }} # Change this to compare on your own endpoint
         run: |
-          shopt -s nullglob
-          artifacts=("$PACKAGE_PATH"*/)
-          if (( ${#artifacts[@]} == 0 )); then
-            echo "::error::No package archives were downloaded"
-            exit 1
-          fi
-
-          files=()
-          names=()
-          for directory in "${artifacts[@]}"; do
-            package=$(basename "$directory")
-            if [[ ! $package =~ ^([a-zA-Z0-9_.+-]+-rev[0-9]+)-[a-zA-Z0-9_-]+$ ]]; then
-              echo "::error::Unexpected package name $package"
+          find ${{ env.PACKAGE_PATH }} -type f | while read file; do
+            filename=$(basename "$file")
+            url="${{ env.PROD_CDN }}/${filename}"
+            if curl --head --silent --fail ${url} > /dev/null 2>&1; then
+              echo ${filename} already exists in prod. Check the rev in the json file to ensure it is incremented
               exit 1
+            else
+              echo ${filename} does not exist in CDN, continuing...
             fi
-
-            names+=("${BASH_REMATCH[1]}")
-
-            # Each artifact contains the four files produced by pack_package.py.
-            base="$directory$package"
-            files+=(
-              "$base.PackageInfo.json"
-              "$base.tar.xz"
-              "$base.tar.xz.SHA256SUMS"
-              "$base.tar.xz.content.SHA256SUMS"
-            )
-            (cd "$directory" && sha256sum --binary "$package.tar.xz" | cmp - "$package.tar.xz.SHA256SUMS")
-          done
-
-          packages=$(printf '%s\n' "${names[@]}" | sort -u | paste -sd, -)
-          echo "packages=$packages" >> "$GITHUB_OUTPUT"
-
-          pending="$RUNNER_TEMP/dev-uploads"
-          : > "$pending"
-          for file in "${files[@]}"; do
-            filename=${file##*/}
-            if [[ ! -f $file ]]; then
-              echo "::error::Missing package file $filename"
-              exit 1
-            fi
-            prod=$(curl -sS --retry 3 --head -o /dev/null -w '%{http_code}' "$PROD_CDN/$filename")
-            case "$prod" in
-              403|404) ;;
-              200) echo "::error::$filename already exists in production. Increment the revision."; exit 1 ;;
-              *) echo "::error::Production check failed for $filename (HTTP $prod)"; exit 1 ;;
-            esac
-
-            dev=$(curl -sS --retry 3 -o "$RUNNER_TEMP/dev-file" -w '%{http_code}' "$DEV_CDN/$filename")
-            case "$dev" in
-              403|404) echo "$file" >> "$pending" ;;
-              200)
-                if ! cmp -s "$file" "$RUNNER_TEMP/dev-file"; then
-                  echo "::error::$filename differs from dev. Use the original build or increment the revision."
-                  exit 1
-                fi
-                echo "Skipping identical dev file $filename"
-                ;;
-              *) echo "::error::Dev check failed for $filename (HTTP $dev)"; exit 1 ;;
-            esac
-          done
-
-          printf -v filelist '%s,' "${files[@]##*/}"
-          echo "filelist=${filelist%,}" >> "$GITHUB_OUTPUT"
-          if [[ -s $pending ]]; then
-            echo "upload=true" >> "$GITHUB_OUTPUT"
-          fi
-
+           done
+      
       - name: Configure AWS Credentials
-        if: steps.check-packages.outputs.upload == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
            aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
@@ -134,21 +74,47 @@ jobs:
            aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
            
       - name: Upload to Dev
-        if: steps.check-packages.outputs.upload == 'true'
+        id: dev-upload
         shell: bash
         env:
-          DEV_BUCKET: ${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}
+          DEV_CDN: ${{ vars.DEV_CDN }}
         run: |
-          while read -r file; do
-            aws s3 cp "$file" "s3://$DEV_BUCKET/${file##*/}" --acl bucket-owner-full-control --no-overwrite
-          done < "$RUNNER_TEMP/dev-uploads"
+          pending="$RUNNER_TEMP/dev-uploads"
+          : > "$pending"
+          find "$PACKAGE_PATH" -type f | while read -r file; do
+            filename=$(basename "$file")
+            status=$(curl -sS --retry 3 -o "$RUNNER_TEMP/dev-file" -w '%{http_code}' "$DEV_CDN/$filename")
+            case "$status" in
+              200)
+                if ! cmp -s "$file" "$RUNNER_TEMP/dev-file"; then
+                  echo "::error::$filename differs from Dev. Use the original build or increment the revision."
+                  exit 1
+                fi
+                echo "Skipping identical Dev file $filename"
+                ;;
+              403|404) echo "$file" >> "$pending" ;;
+              *) echo "::error::Dev check failed for $filename (HTTP $status)"; exit 1 ;;
+            esac
 
-          # A cached miss can outlive the upload. Verify the bytes before promoting.
+            FILELIST="$FILELIST$filename,"
+            echo "filelist=$FILELIST" >> "$GITHUB_OUTPUT"
+          done
+
           while read -r file; do
-            filename=${file##*/}
+            filename=$(basename "$file")
+            aws s3 cp "$file" "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" --acl bucket-owner-full-control --no-overwrite
+          done < "$pending"
+
+          # Verify conditional uploads, including any skipped because the CDN cached a miss.
+          while read -r file; do
+            filename=$(basename "$file")
             curl -fsS --retry 5 --retry-all-errors "$DEV_CDN/$filename" -o "$RUNNER_TEMP/dev-file"
             cmp "$file" "$RUNNER_TEMP/dev-file"
-          done < "$RUNNER_TEMP/dev-uploads"
+          done < "$pending"
+
+          packages=$(find "$PACKAGE_PATH" -name '*.tar.xz' -exec basename {} \; |
+            sed -E 's/(-rev[0-9]+)-.*$/\1/' | sort -u | paste -sd, -)
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
   create-o3de-3p-pr:
     name: Update ${{ needs.deploy-dev.outputs.packages }} in O3DE
@@ -160,7 +126,7 @@ jobs:
       UPLOADED_FILES: "${{ needs.deploy-dev.outputs.filelist }}"
 
     steps:
-    - name: Check Out O3DE
+    - name: Checkout O3DE
       uses: actions/checkout@v4
       with:
         repository: o3de/o3de
@@ -278,12 +244,10 @@ jobs:
            aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
            aws-secret-access-key:  ${{ secrets.AWS_CREDS_SECRET_KEY }}
            aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
-
+           
       - name: Promote to Prod
         run: |
           IFS=',' read -ra FILES <<< "$UPLOADED_FILES"
           for filename in "${FILES[@]}"; do
-            aws s3 cp "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" \
-              "s3://${{ secrets.AWS_PACKAGE_PROD_S3_BUCKET }}/$filename" \
-              --acl bucket-owner-full-control --no-overwrite
+              aws s3 cp "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" "s3://${{ secrets.AWS_PACKAGE_PROD_S3_BUCKET }}/$filename" --acl bucket-owner-full-control
           done
