@@ -1,18 +1,31 @@
 {
-   "git_url":"https://github.com/python/cpython.git",
-   "git_tag":"v3.15.2",
+   "src_package_url":"https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz",
+   "src_package_sha1":"4ced62f95092cec1fa496205e6f7d12047e3ee86",
+   "src_package_strip_top_level":true,
    "package_name":"python",
-   "package_version":"3.15.2-rev2",
+   "package_version":"3.15.3-rev1",
    "package_url":"https://python.org",
    "package_license":"PSF-2.0",
    "package_license_file":"LICENSE",
    "cmake_find_source":"FindPython.cmake",
    "cmake_find_target":"FindPython.cmake",
    "Platforms":{
-      "Darwin":{
-         "Mac-arm64":{
+      "Windows":{
+         "windows-x64":{
             "depends_on_packages": [
-               [ "OpenSSL-3.6.3-rev1-mac-arm64", "eebdb8acf4baf483e327206e615c4ebff42af40581822712eda06d8048a8c38d", "" ]
+               [ "OpenSSL-4.1.1-rev2-windows-x64", "d2c0024c0cc53d4a2d5e709c2849aaaa96ae2f370a8efb21602420ec7144c751", "OpenSSL" ]
+            ],
+            "custom_build_cmd": [ "call", "win_x64/build_python.bat" ],
+            "extra_files_to_copy": [
+               [ "win_x64/python-config.cmake", "python-config.cmake" ],
+               [ "python-config-version.cmake", "python-config-version.cmake" ]
+            ]
+         }
+      },
+      "Darwin":{
+         "mac-a64":{
+            "depends_on_packages": [
+               [ "OpenSSL-4.1.1-rev2-mac-a64", "543370bc4b4a8fd9c4391feaf241627252630a8e382c76a744f98f330af43e39", "" ]
             ],
             "custom_build_cmd": [
                "./darwin_arm64/make-python.sh"
@@ -23,14 +36,13 @@
          }
       },
       "Linux":{
-            "Linux":{
+            "linux-x64":{
                 "depends_on_packages": [
-                   [ "OpenSSL-3.6.3-rev1-linux", "24fbf89977f7976ad0e5893877732fe069a5afcb9d5a2e7c75156b248475da5b", "" ],
-                   [ "SQLite-3.37.2-rev1-linux", "bee80d6c6db3e312c1f4f089c90894436ea9c9b74d67256d8c1fb00d4d81fe46", "" ]
+                   [ "OpenSSL-4.1.1-rev2-linux-x64", "299240f1af0f7a16e7c00931e946453c8fa1f7a99c9daa59b56c722797939876", "" ]
                 ],
                "custom_build_cmd": [
                     "./build-linux.sh",
-                    "python_3_15_2",
+                    "python_3_15_3",
                     "22.04",
                     "x86_64"
                 ],
@@ -42,14 +54,13 @@
                     "x86_64"
                 ]
             },
-            "Linux-aarch64":{
+            "linux-a64":{
                 "depends_on_packages": [
-                   [ "OpenSSL-3.6.3-rev1-linux-aarch64", "c6e360cd1aee6476849a72d96370c51a895ab53155e9fe7e456a0e77a62a6b2a", "" ],
-                   [ "SQLite-3.37.2-rev1-linux-aarch64", "5cc1fd9294af72514eba60509414e58f1a268996940be31d0ab6919383f05118", "" ]
+                   [ "OpenSSL-4.1.1-rev2-linux-a64", "c419d93454063d41ca8d3cca804696598be6796a1e7e2ddfcc3f2d26bb24ddbd", "" ]
                 ],
                "custom_build_cmd": [
                     "./build-linux.sh",
-                    "python_3_15_2",
+                    "python_3_15_3",
                     "22.04",
                     "aarch64"
                 ],

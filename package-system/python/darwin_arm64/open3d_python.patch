@@ -71,9 +71,9 @@ index 5112dd2..374e37c 100755
 -
 -    result.extend([
 -          dict(
--              name="OpenSSL 3.5.9",
--              url="https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
--              checksum="603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a",
+-              name="OpenSSL 3.5.10",
+-              url="https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+-              checksum="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
 -              buildrecipe=build_universal_openssl,
 -              configure=None,
 -              install=None,
@@ -84,7 +84,7 @@ index 5112dd2..374e37c 100755
          if useOldTk():
              tcl_tk_ver='8.6.8'
 @@ -270,7 +284,7 @@ def library_recipes():
-             tk_checksum='d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4'
+             tk_checksum='89034276e316d4b0df9c94f3e7437e574d574751fc74880fc8bf0fffed69c629'
              tk_patches = []
 
 -
@@ -140,9 +140,9 @@ index 5112dd2..374e37c 100755
                ]
                ),
 +          dict(
-+              name="zstd 1.5.7",
-+              url="https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz",
-+              checksum="eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3",
++              name="zstd 1.6.0",
++              url="https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz",
++              checksum="2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8",
 +              buildrecipe=build_universal_zstd,
 +              configure=None,
 +              install=None,
@@ -226,7 +226,8 @@ index 5112dd2..374e37c 100755
 +        (' ', '--with-ensurepip=install ')[PYTHON_3],
          (' ', "--with-openssl='%s/libraries/usr/local'"%(
                              shellQuote(WORKDIR)[1:-1],))[PYTHON_3],
-         (' ', "--enable-optimizations --with-lto")[compilerCanOptimize()],
+-        (' ', "--enable-optimizations --with-lto")[compilerCanOptimize()],
++        (' ', "--enable-optimizations --with-lto=full")[compilerCanOptimize()],
          (' ', "TCLTK_CFLAGS='-I%s/libraries/usr/local/include'"%(
                              shellQuote(WORKDIR)[1:-1],))[internalTk()],
 -        (' ', "TCLTK_LIBS='-L%s/libraries/usr/local/lib -ltcl8.6 -ltk8.6'"%(
@@ -242,7 +243,7 @@ index 5112dd2..374e37c 100755
      runCommand(make_cmd)
 
 -    make_cmd = "make install DESTDIR=%s %s"%(
-+    make_cmd = "make install STRIPFLAG= DESTDIR=%s %s"%(
++    make_cmd = "make -j1 install STRIPFLAG= DESTDIR=%s %s"%(
          shellQuote(rootDir),
          runshared_for_make)
      print("Running " + make_cmd)

@@ -9,7 +9,7 @@ if(TARGET 3rdParty::Python)
     return()
 endif()
 
-set(Python_VERSION 3.15.2)
+set(Python_VERSION 3.15.3)
 set(Python_INTERPRETER_ID "Python")
 set(Python_HOME "${CMAKE_CURRENT_LIST_DIR}/python")
 set(Python_EXECUTABLE "${Python_HOME}/bin/python")
