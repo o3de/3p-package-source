@@ -1,6 +1,11 @@
 # This automation promotes 3p packages based on a merge to default branches
 
 name: Promote 3P Packages
+run-name: >-
+  ${{ inputs.package-name && format('Promote {0}', inputs.package-name)
+      || inputs.Run-id-num && format('Promote from Run {0}', inputs.Run-id-num)
+      || inputs.PR-num && format('Promote from PR #{0}', inputs.PR-num)
+      || '' }}
 
 on:
   # Allows you to run this workflow manually from the Actions screen
@@ -14,6 +19,10 @@ on:
         type: string
         required: false
         description: Run id number (located in the build url) to pull from. Leave blank to pull from last successful run
+      package-name:
+        type: string
+        required: false
+        description: Optional display name for the run and dev job
 
   push:
     branches:
@@ -24,15 +33,17 @@ on:
 
 jobs:
   deploy-dev:
-    name: Deploying to dev S3 bucket
+    name: Deploy ${{ inputs.package-name || 'Packages' }} to Dev
     runs-on: ubuntu-latest
     environment: development
     env:
       PACKAGE_PATH: packages/
+      DEV_CDN: ${{ vars.DEV_CDN }}
     outputs:
-      filelist: "${{ steps.dev-upload.outputs.filelist }}"
+      packages: ${{ steps.check-packages.outputs.packages }}
+      filelist: ${{ steps.check-packages.outputs.filelist }}
     steps:          
-      - name: Download packages
+      - name: Download Packages
         uses: dawidd6/action-download-artifact@v2.28.0
         with:
           workflow: build-pr-packages.yaml
@@ -41,41 +52,106 @@ jobs:
           check_artifacts: true
           path: ${{ env.PACKAGE_PATH }}
 
-      - name: Check if package already exists in prod
+      - name: Validate Packages
+        id: check-packages
+        shell: bash
         env:
-          PROD_CDN: ${{ vars.PROD_CDN }} # Change this to compare on your own endpoint
+          PROD_CDN: ${{ vars.PROD_CDN }}
         run: |
-          find ${{ env.PACKAGE_PATH }} -type f | while read file; do
-            filename=$(basename "$file")
-            url="${{ env.PROD_CDN }}/${filename}"
-            if curl --head --silent --fail ${url} > /dev/null 2>&1; then
-              echo ${filename} already exists in prod. Check the rev in the json file to ensure it is incremented
+          shopt -s nullglob
+          artifacts=("$PACKAGE_PATH"*/)
+          if (( ${#artifacts[@]} == 0 )); then
+            echo "::error::No package archives were downloaded"
+            exit 1
+          fi
+
+          files=()
+          names=()
+          for directory in "${artifacts[@]}"; do
+            package=$(basename "$directory")
+            if [[ ! $package =~ ^([a-zA-Z0-9_.+-]+-rev[0-9]+)-[a-zA-Z0-9_-]+$ ]]; then
+              echo "::error::Unexpected package name $package"
               exit 1
-            else
-              echo ${filename} does not exist in CDN, continuing...
             fi
-           done
-      
+
+            names+=("${BASH_REMATCH[1]}")
+
+            # Each artifact contains the four files produced by pack_package.py.
+            base="$directory$package"
+            files+=(
+              "$base.PackageInfo.json"
+              "$base.tar.xz"
+              "$base.tar.xz.SHA256SUMS"
+              "$base.tar.xz.content.SHA256SUMS"
+            )
+            (cd "$directory" && sha256sum --binary "$package.tar.xz" | cmp - "$package.tar.xz.SHA256SUMS")
+          done
+
+          packages=$(printf '%s\n' "${names[@]}" | sort -u | paste -sd, -)
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+          pending="$RUNNER_TEMP/dev-uploads"
+          : > "$pending"
+          for file in "${files[@]}"; do
+            filename=${file##*/}
+            if [[ ! -f $file ]]; then
+              echo "::error::Missing package file $filename"
+              exit 1
+            fi
+            prod=$(curl -sS --retry 3 --head -o /dev/null -w '%{http_code}' "$PROD_CDN/$filename")
+            case "$prod" in
+              403|404) ;;
+              200) echo "::error::$filename already exists in production. Increment the revision."; exit 1 ;;
+              *) echo "::error::Production check failed for $filename (HTTP $prod)"; exit 1 ;;
+            esac
+
+            dev=$(curl -sS --retry 3 -o "$RUNNER_TEMP/dev-file" -w '%{http_code}' "$DEV_CDN/$filename")
+            case "$dev" in
+              403|404) echo "$file" >> "$pending" ;;
+              200)
+                if ! cmp -s "$file" "$RUNNER_TEMP/dev-file"; then
+                  echo "::error::$filename differs from dev. Use the original build or increment the revision."
+                  exit 1
+                fi
+                echo "Skipping identical dev file $filename"
+                ;;
+              *) echo "::error::Dev check failed for $filename (HTTP $dev)"; exit 1 ;;
+            esac
+          done
+
+          printf -v filelist '%s,' "${files[@]##*/}"
+          echo "filelist=${filelist%,}" >> "$GITHUB_OUTPUT"
+          if [[ -s $pending ]]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure AWS Credentials
+        if: steps.check-packages.outputs.upload == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
            aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
            aws-secret-access-key:  ${{ secrets.AWS_CREDS_SECRET_KEY }}
            aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
            
-      - name: Copy to S3
-        id: dev-upload
+      - name: Upload to Dev
+        if: steps.check-packages.outputs.upload == 'true'
         shell: bash
+        env:
+          DEV_BUCKET: ${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}
         run: |
-          find ${{ env.PACKAGE_PATH }} -type f | while read file; do
-            filename=$(basename "$file")
-            aws s3 cp "$file" "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" --acl bucket-owner-full-control
-            FILELIST="$FILELIST$filename,"
-            echo "filelist=$( echo "$FILELIST" )" >> $GITHUB_OUTPUT
-          done
+          while read -r file; do
+            aws s3 cp "$file" "s3://$DEV_BUCKET/${file##*/}" --acl bucket-owner-full-control --no-overwrite
+          done < "$RUNNER_TEMP/dev-uploads"
+
+          # A cached miss can outlive the upload. Verify the bytes before promoting.
+          while read -r file; do
+            filename=${file##*/}
+            curl -fsS --retry 5 --retry-all-errors "$DEV_CDN/$filename" -o "$RUNNER_TEMP/dev-file"
+            cmp "$file" "$RUNNER_TEMP/dev-file"
+          done < "$RUNNER_TEMP/dev-uploads"
 
   create-o3de-3p-pr:
-    name: Create PR in O3DE to update version
+    name: Update ${{ needs.deploy-dev.outputs.packages }} in O3DE
     needs: deploy-dev
     runs-on: ubuntu-latest
     env:
@@ -84,14 +160,14 @@ jobs:
       UPLOADED_FILES: "${{ needs.deploy-dev.outputs.filelist }}"
 
     steps:
-    - name: Checkout o3de repository
+    - name: Check Out O3DE
       uses: actions/checkout@v4
       with:
         repository: o3de/o3de
         token: ${{ secrets.GHA_TOKEN }}
         path: o3de
 
-    - name: Copy dev package from S3
+    - name: Download Checksums
       run: |
         IFS=',' read -ra FILES <<< "$UPLOADED_FILES"
         for filename in "${FILES[@]}"; do
@@ -100,61 +176,82 @@ jobs:
             fi
         done
         
-    - name: Update BuiltInPackages with new SHA256 and version
-      shell: bash
+    - name: Update BuiltInPackages
+      shell: python
       run: |
-        IFS=',' read -ra FILENAMES <<<"$UPLOADED_FILES"
-        for filename in "${FILENAMES[@]}"; do
-          if [[ $filename == *.tar.xz.SHA256SUMS ]]; then
-            content=$(cat "$filename")
-            file=$(echo "$content" | awk -F'*' '{print $2}' | sed 's/.tar.xz//g') # *<package_name>-<version>-o3de-<rev>-<platform>.tar.xz
-            hash=$(echo "$content" | awk '{print $1}') 
-            PACKAGE_NAME=$(echo "$file" | cut -d'-' -f1-2)  # Extract package name without platform
-            PARTIAL_PACKAGE_NAME=$(echo "$PACKAGE_NAME" | cut -d'-' -f1)  # Extract the first part of the package name for matching            
-            PLATFORM=$(echo "$file" | rev | cut -d'-' -f1 | rev)
-            
-            # Determine x86 or aarch64 cmake file name based on file suffix
-            if [[ $file == *linux-aarch64 ]]; then
-                CMAKE_FILE=BuiltInPackages_linux_aarch64.cmake
-                PLATFORM=linux
-            elif [[ $file == *linux ]]; then
-                CMAKE_FILE=BuiltInPackages_linux_x86_64.cmake
-            elif [[ $file == *mac-arm64 ]]; then
-                CMAKE_FILE=BuiltInPackages_mac_arm64.cmake
-                PLATFORM=mac
-            elif [[ $file == *mac ]]; then
-                CMAKE_FILE=BuiltInPackages_mac.cmake
-                PLATFORM=mac
-            else
-                CMAKE_FILE=BuiltInPackages_$PLATFORM.cmake
-            fi
+        import os
+        import re
+        from pathlib import Path
 
-            FILE_PATH="${{ env.O3DE_REPO_PATH }}/cmake/3rdParty/Platform/${PLATFORM^}/$CMAKE_FILE"
+        platform_dir = Path(os.environ["O3DE_REPO_PATH"]) / "cmake/3rdParty/Platform"
+        platform_files = {
+          "android": "Android/BuiltInPackages_android.cmake",
+          "android-a64": "Android/BuiltInPackages_android_aarch64.cmake",
+          "android-x64": "Android/BuiltInPackages_android_x86_64.cmake",
+          "emscripten": "Emscripten/BuiltInPackages_emscripten.cmake",
+          "emscripten-w32": "Emscripten/BuiltInPackages_emscripten_wasm32.cmake",
+          "emscripten-w64": "Emscripten/BuiltInPackages_emscripten_wasm64.cmake",
+          "ios": "iOS/BuiltInPackages_ios.cmake",
+          "ios-a64": "iOS/BuiltInPackages_ios.cmake",
+          "ios-simulator-a64": "iOS/BuiltInPackages_ios-simulator.cmake",
+          "linux": "Linux/BuiltInPackages_linux_x86_64.cmake",
+          "linux-x64": "Linux/BuiltInPackages_linux_x86_64.cmake",
+          "linux-aarch64": "Linux/BuiltInPackages_linux_aarch64.cmake",
+          "linux-a64": "Linux/BuiltInPackages_linux_aarch64.cmake",
+          "mac": "Mac/BuiltInPackages_mac.cmake",
+          "mac-arm64": "Mac/BuiltInPackages_mac_arm64.cmake",
+          "mac-a64": "Mac/BuiltInPackages_mac_arm64.cmake",
+          "windows": "Windows/BuiltInPackages_windows.cmake",
+          "windows-x64": "Windows/BuiltInPackages_windows.cmake",
+        }
 
-            if [[ $PLATFORM == ios ]]; then
-                FILE_PATH="${{ env.O3DE_REPO_PATH }}/cmake/3rdParty/Platform/iOS/$CMAKE_FILE"
-            fi
-            
-            # Sample the first line after the comment "# platform-specific" to detect width
-            sample_line=$(awk '/# platform-specific/{getline; print}' "$FILE_PATH")
-            # Detect the width of the line until TARGETS
-            width_before_targets=$(echo "$sample_line" | awk -F'TARGETS' '{print length($1 FS) - length("ly_associate_package(PACKAGE_NAME ") - length(" TARGETS")}')
-            # Construct the new line using printf with the detected width
-            new_line=$(printf "ly_associate_package(PACKAGE_NAME %-*s TARGETS %-27s PACKAGE_HASH %s" $width_before_targets "$file" "$PARTIAL_PACKAGE_NAME" "$hash")
+        def package_family(name):
+          return re.split(r"-(?:v?\d|[a-fA-F0-9]{7,40}-rev|rev\d)", name, maxsplit=1)[0]
 
-            test_path=$(grep -q "$PARTIAL_PACKAGE_NAME" "$FILE_PATH" && echo 0 || echo 1)
-            if [ $test_path -eq 0 ]; then
-                sed -i "s|ly_associate_package(PACKAGE_NAME $PARTIAL_PACKAGE_NAME-[^ ]* .*PACKAGE_HASH [a-f0-9]\{64\}|$new_line|g" "$FILE_PATH"
-            else
-                echo "$new_line" >> "$FILE_PATH"
-            fi
-          fi
-        done
-        
-        echo "package_name=$PACKAGE_NAME" >> $GITHUB_ENV
-    
-    - name: Commit and create PR
-      uses: peter-evans/create-pull-request@v5
+        package_names = set()
+        for filename in os.environ["UPLOADED_FILES"].split(","):
+          if not filename.endswith(".tar.xz.SHA256SUMS"):
+            continue
+
+          package = filename.removesuffix(".tar.xz.SHA256SUMS")
+          digest, archive = Path(filename).read_text().split()
+          if not re.fullmatch(r"[0-9a-fA-F]{64}", digest) or archive.removeprefix("*") != f"{package}.tar.xz":
+            raise ValueError(f"Invalid checksum file {filename}")
+
+          name, platform = re.split(r"-rev\d+-", package, maxsplit=1)
+          cmake_file = platform_files.get(platform)
+          if not cmake_file or not (platform_dir / cmake_file).is_file():
+            print(f"::warning::Skipping registration of {package} because there is no Engine file for {platform}")
+            continue
+
+          path = platform_dir / cmake_file
+          lines = path.read_text().splitlines(keepends=True)
+          target = package_family(package)
+          for index, line in enumerate(lines):
+            if not line.startswith("ly_associate_package(PACKAGE_NAME "):
+              continue
+            previous = line.split()[1]
+            if package_family(previous) == target:
+              prefix, targets = line.split(" TARGETS ", 1)
+              prefix = prefix.replace(previous, package, 1).rstrip().ljust(len(prefix))
+              targets, suffix = re.split(r" PACKAGE_HASH [0-9a-fA-F]{64}", targets, maxsplit=1)
+              lines[index] = f"{prefix} TARGETS {targets} PACKAGE_HASH {digest}{suffix}"
+              break
+          else:
+            if lines and not lines[-1].endswith("\n"):
+              lines[-1] += "\n"
+            lines.append(f"ly_associate_package(PACKAGE_NAME {package} TARGETS {target} PACKAGE_HASH {digest})\n")
+
+          path.write_text("".join(lines))
+          package_names.add(name)
+
+        package_name = ",".join(sorted(package_names))
+        with open(os.environ["GITHUB_ENV"], "a") as env:
+          print(f"package_name={package_name}", file=env)
+
+    - name: Create Draft PR
+      if: env.package_name != ''
+      uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
       with:
         token: ${{ secrets.GHA_TOKEN }}
         path: ${{ env.O3DE_REPO_PATH }}
@@ -166,9 +263,9 @@ jobs:
         draft: true
         signoff: true
         delete-branch: true
-           
+
   deploy-prod:
-    name: Deploying to prod S3 bucket
+    name: Deploy ${{ needs.deploy-dev.outputs.packages }} to Prod
     needs: [deploy-dev, create-o3de-3p-pr]
     runs-on: ubuntu-latest
     environment: production
@@ -181,10 +278,12 @@ jobs:
            aws-access-key-id    :  ${{ secrets.AWS_CREDS_ACCESS_KEY }}
            aws-secret-access-key:  ${{ secrets.AWS_CREDS_SECRET_KEY }}
            aws-region           :  ${{ secrets.AWS_CREDS_REGION_NAME }}
-           
-      - name: Promote dev package to prod
+
+      - name: Promote to Prod
         run: |
           IFS=',' read -ra FILES <<< "$UPLOADED_FILES"
           for filename in "${FILES[@]}"; do
-              aws s3 cp "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" "s3://${{ secrets.AWS_PACKAGE_PROD_S3_BUCKET }}/$filename" --acl bucket-owner-full-control
+            aws s3 cp "s3://${{ secrets.AWS_PACKAGE_DEV_S3_BUCKET }}/$filename" \
+              "s3://${{ secrets.AWS_PACKAGE_PROD_S3_BUCKET }}/$filename" \
+              --acl bucket-owner-full-control --no-overwrite
           done
