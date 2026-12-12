@@ -1,0 +1,166 @@
+{
+    "git_url": "https://github.com/AcademySoftwareFoundation/OpenImageIO.git",
+    "git_tag": "v3.2.3.0",
+    "git_commit": "3b65ccf4fcc1290e0c7d4088a1999491f2408fa5",
+    "package_name": "OpenImageIO",
+    "package_version": "3.2.3.0-rev1",
+    "package_url": "https://openimageio.org",
+    "package_license": "Custom",
+    "package_license_file": "LICENSE.md",
+    "patch_file": "package.patch",
+    "cmake_find_source": "FindOpenImageIO.cmake",
+    "cmake_find_target": "FindOpenImageIO.cmake",
+    "build_configs": [
+        "Release"
+    ],
+    "cmake_generate_args_common": [
+        "-GNinja",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=ON",
+        "-DLINKSTATIC=ON",
+        "-DLOCAL_BUILD_SHARED_LIBS_DEFAULT=OFF",
+        "-DZLIB_USE_STATIC_LIBS=ON",
+        "-DOpenImageIO_BUILD_LOCAL_DEPS=fmt,Freetype,GIF,JXL,libdeflate,libjpeg-turbo,libuhdr,OpenEXR,OpenJPEG,openjph,PNG,Robinmap,TIFF,WebP,ZLIB,zstd",
+        "-DOpenImageIO_REQUIRED_DEPS=DCMTK,Freetype,GIF,hwy,JXL,libuhdr,OpenJPEG,openjph,PNG,Ptex,WebP",
+        "-DOIIO_USE_HWY=ON",
+        "-DUSE_EXTERNAL_PUGIXML=ON",
+        "-DUSE_BZIP2=OFF",
+        "-DUSE_R3DSDK=OFF",
+        "-DEMBEDPLUGINS=ON",
+        "-DBUILD_TESTING=OFF",
+        "-DOIIO_BUILD_TESTS=OFF",
+        "-DOIIO_BUILD_TOOLS=OFF",
+        "-DUSE_PYTHON=OFF",
+        "-DUSE_QT=OFF",
+        "-DUSE_OPENCV=OFF",
+        "-DUSE_TBB=ON",
+        "-DUSE_FFMPEG=OFF",
+        "-DUSE_LIBHEIF=OFF",
+        "-DUSE_OPENVDB=ON",
+        "-DUSE_NUKE=OFF",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_Imath=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_OpenColorIO=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_TBB=ON",
+        "-DCMAKE_DEBUG_POSTFIX=_d"
+    ],
+    "cmake_install_filter": [
+        "LICENSE.md",
+        "include/OpenImageIO/*",
+        "lib/cmake/OpenImageIO/*.cmake",
+        "bin/OpenImageIO.dll",
+        "bin/OpenImageIO_d.dll",
+        "lib/OpenImageIO.lib",
+        "lib/OpenImageIO_d.lib",
+        "lib/libOpenImageIO.so",
+        "lib/libOpenImageIO.dylib",
+        "lib/OpenImageIO.framework/*"
+    ],
+    "Platforms": {
+        "Darwin": {
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-mac-a64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-mac-a64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-mac-a64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "OpenColorIO"
+                    ]
+                ]
+            }
+        },
+        "Linux": {
+            "linux-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-linux-a64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-linux-a64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-linux-a64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "OpenColorIO"
+                    ]
+                ]
+            },
+            "linux-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-linux-x64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-linux-x64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-linux-x64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "OpenColorIO"
+                    ]
+                ]
+            }
+        },
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Debug",
+                    "Release"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug",
+                    "-DOpenImageIO_DEPENDENCY_BUILD_TYPE=Debug"
+                ],
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-windows-x64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-windows-x64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-windows-x64",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                        "OpenColorIO"
+                    ]
+                ]
+            }
+        }
+    }
+}
