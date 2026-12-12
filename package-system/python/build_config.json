@@ -13,7 +13,7 @@
       "Windows":{
          "windows-x64":{
             "depends_on_packages": [
-               [ "OpenSSL-4.1.1-rev2-windows-x64", "d2c0024c0cc53d4a2d5e709c2849aaaa96ae2f370a8efb21602420ec7144c751", "OpenSSL" ]
+               [ "OpenSSL-4.1.1-rev3-windows-x64", "75216fe5896809c27cb4303e0fb0ae7b957aa36f2249781ef57e9f8ba70d7ac0", "OpenSSL" ]
             ],
             "custom_build_cmd": [ "call", "win_x64/build_python.bat" ],
             "extra_files_to_copy": [
@@ -25,7 +25,7 @@
       "Darwin":{
          "mac-a64":{
             "depends_on_packages": [
-               [ "OpenSSL-4.1.1-rev2-mac-a64", "543370bc4b4a8fd9c4391feaf241627252630a8e382c76a744f98f330af43e39", "" ]
+               [ "OpenSSL-4.1.1-rev3-mac-a64", "e00f1c655fea465507f54a772b3761634b84833762c3cc6c9783a4dbde07fb8d", "" ]
             ],
             "custom_build_cmd": [
                "./darwin_arm64/make-python.sh"
@@ -38,7 +38,7 @@
       "Linux":{
             "linux-x64":{
                 "depends_on_packages": [
-                   [ "OpenSSL-4.1.1-rev2-linux-x64", "299240f1af0f7a16e7c00931e946453c8fa1f7a99c9daa59b56c722797939876", "" ]
+                   [ "OpenSSL-4.1.1-rev3-linux-x64", "27f3f062f7de4d74e68511a5b91136d1411b3b9eb26f6f6b7292fa04547350c2", "" ]
                 ],
                "custom_build_cmd": [
                     "./build-linux.sh",
@@ -56,7 +56,7 @@
             },
             "linux-a64":{
                 "depends_on_packages": [
-                   [ "OpenSSL-4.1.1-rev2-linux-a64", "c419d93454063d41ca8d3cca804696598be6796a1e7e2ddfcc3f2d26bb24ddbd", "" ]
+                   [ "OpenSSL-4.1.1-rev3-linux-a64", "787319f012852ac80b78052ee1b5418a26b729d31f1d3b752d21b2fa1f1cd076", "" ]
                 ],
                "custom_build_cmd": [
                     "./build-linux.sh",
