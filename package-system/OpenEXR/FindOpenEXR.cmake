@@ -22,14 +22,19 @@ if(NOT OpenEXR_FOUND OR TARGET 3rdParty::OpenEXR)
     return()
 endif()
 
-foreach(component IN ITEMS OpenEXR Iex IlmThread OpenEXRCore OpenEXRUtil OpenEXRConfig IexConfig IlmThreadConfig)
-    if(TARGET OpenEXR::${component})
-        set_target_properties(OpenEXR::${component} PROPERTIES
-            MAP_IMPORTED_CONFIG_DEBUG "DEBUG;RELEASE"
-            MAP_IMPORTED_CONFIG_MINSIZEREL RELEASE
-            MAP_IMPORTED_CONFIG_PROFILE RELEASE
-            MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE
-        )
-        add_library(3rdParty::${component} ALIAS OpenEXR::${component})
-    endif()
-endforeach()
+block()
+    get_target_property(_dir OpenEXR::OpenEXR BINARY_DIR)
+    get_property(_targets DIRECTORY "${_dir}" PROPERTY IMPORTED_TARGETS)
+
+    foreach(target IN LISTS _targets)
+        if(target MATCHES "^OpenEXR::(.+)$")
+            set_target_properties(${target} PROPERTIES
+                MAP_IMPORTED_CONFIG_DEBUG "DEBUG;RELEASE"
+                MAP_IMPORTED_CONFIG_MINSIZEREL RELEASE
+                MAP_IMPORTED_CONFIG_PROFILE RELEASE
+                MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE
+            )
+            add_library(3rdParty::${CMAKE_MATCH_1} ALIAS ${target})
+        endif()
+    endforeach()
+endblock()
