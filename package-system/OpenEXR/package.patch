@@ -1,0 +1,59 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -150,3 +150,11 @@
+ if (OPENEXR_BUILD_PYTHON AND OPENEXR_BUILD_LIBS AND NOT OPENEXR_IS_SUBPROJECT)
+   add_subdirectory(src/wrappers/python)
+ endif()
++
++file(READ "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.md" package_license)
++foreach(notice IN ITEMS PATENTS external/deflate/COPYING external/OpenJPH/LICENSE external/zstd/LICENSE)
++  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/${notice}" notice_text)
++  string(APPEND package_license "\n\n# ${notice}\n\n${notice_text}")
++endforeach()
++file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/LICENSE.md" "${package_license}")
++install(FILES "${CMAKE_CURRENT_BINARY_DIR}/LICENSE.md" DESTINATION .)
+--- a/src/lib/OpenEXRCore/internal_zstd.c
++++ b/src/lib/OpenEXRCore/internal_zstd.c
+@@ -230,10 +230,8 @@
+ 
+ #if defined(_WIN32) || defined(_WIN64)
+         tls->shuffle_buf = (uint8_t*) _aligned_malloc (aligned_size, 64);
+-#elif defined(__APPLE__) && (MAC_OS_X_VERSION_MIN_REQUIRED < 101500)
+-        // aligned_alloc is only declared by the macOS 10.15+ SDK and only
+-        // exists at runtime from 10.15 on; posix_memalign exists from 10.6 on
+-        // and its memory is also released by free ().
++#elif (defined(__APPLE__) && (MAC_OS_X_VERSION_MIN_REQUIRED < 101500)) || \
++    (defined(__ANDROID__) && (__ANDROID_API__ < 28))
+         {
+             void* p = NULL;
+             if (posix_memalign (&p, 64, aligned_size) != 0) p = NULL;
+--- a/cmake/OpenEXRConfig.cmake.in
++++ b/cmake/OpenEXRConfig.cmake.in
+@@ -12,7 +12,12 @@
+ endif()
+ unset(openexr_needthreads)
+ 
+-find_dependency(Imath)
++if(NOT TARGET Imath::Imath)
++  find_dependency(Imath @Imath_VERSION@ EXACT)
++endif()
++if(@OPENEXR_USE_TBB@ AND NOT TARGET TBB::tbb)
++  find_dependency(TBB @TBB_VERSION@ EXACT COMPONENTS tbb)
++endif()
+ 
+ # A static OpenEXRCore links to any dependency found via pkg-config through
+ # a PkgConfig:: imported target, which must be recreated here.
+@@ -28,5 +33,5 @@
+     openexr_find_pkgconfig_dependency(deflate libdeflate)
+   endif()
+-elseif (@libdeflate_FOUND@)
++elseif (NOT @OPENEXR_USE_INTERNAL_DEFLATE@)
+   find_dependency(libdeflate)
+ endif()
+@@ -60,5 +65,5 @@
+     openexr_find_pkgconfig_dependency(libzstd libzstd)
+   endif()
+-elseif (@zstd_FOUND@)
++elseif (NOT @OPENEXR_USE_INTERNAL_ZSTD@)
+   find_dependency(zstd CONFIG)
+ endif()
