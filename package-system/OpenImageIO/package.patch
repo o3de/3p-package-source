@@ -1,0 +1,862 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -359,4 +359,73 @@
+     include (packaging)
+ endif ()
+ 
++set (license_file "${PROJECT_BINARY_DIR}/LICENSE.md")
++file (WRITE "${license_file}" "# OpenImageIO licenses and notices\n\n"
++    "This software is based in part on the work of the Independent JPEG Group.\n\n"
++    "Portions of this software are copyright (c) 2026 The FreeType Project (https://freetype.org). All rights reserved.\n\n"
++    "LibRaw 0.22.3 is distributed under CDDL 1.0. Download the complete unmodified source from "
++    "<${LibRaw_SOURCE_URL}>.\n")
++
++function (add_notices name)
++    file (APPEND "${license_file}" "\n## ${name}\n")
++    foreach (path IN LISTS ARGN)
++        cmake_path (ABSOLUTE_PATH path BASE_DIRECTORY "${OpenImageIO_LOCAL_DEPS_ROOT}")
++        file (READ "${path}" notice)
++        if (path MATCHES "/README$")
++            string (REGEX MATCH "\nLicense\n[*]+\n+(.*)\nCredits\n" section "${notice}")
++            set (notice "${CMAKE_MATCH_1}")
++        elseif (path MATCHES "[.]cpp$")
++            string (FIND "${notice}" "/*" start)
++            string (FIND "${notice}" "*/" end)
++            if (start LESS 0 OR end LESS_EQUAL start)
++                message (FATAL_ERROR "Missing license header in ${path}")
++            endif ()
++            math (EXPR length "${end} - ${start} + 2")
++            string (SUBSTRING "${notice}" ${start} ${length} notice)
++        endif ()
++        if (NOT notice)
++            message (FATAL_ERROR "Missing license in ${path}")
++        endif ()
++        file (APPEND "${license_file}" "\n~~~text\n${notice}\n~~~\n")
++    endforeach ()
++endfunction ()
++
++add_notices (OpenImageIO "${PROJECT_SOURCE_DIR}/LICENSE.md" "${PROJECT_SOURCE_DIR}/THIRD-PARTY.md")
++add_notices (Brotli JXL/third_party/brotli/LICENSE)
++add_notices (Cineon "${PROJECT_SOURCE_DIR}/src/cineon.imageio/libcineon/Cineon.cpp")
++add_notices (DCMTK DCMTK/COPYRIGHT DCMTK/oflog/docs/LICENSE)
++add_notices (fmt fmt/LICENSE)
++add_notices (FreeType Freetype/docs/FTL.TXT)
++add_notices ("FreeType BDF driver" Freetype/src/bdf/README)
++add_notices ("FreeType PCF driver" Freetype/src/pcf/README)
++add_notices (giflib GIF/COPYING)
++add_notices (Highway hwy/LICENSE)
++add_notices (Imath "${Imath_DIR}/../../../LICENSE.md")
++add_notices (LERC Lerc/LICENSE Lerc/NOTICE)
++add_notices (libdeflate libdeflate/COPYING)
++add_notices (libjpeg-turbo libjpeg-turbo/LICENSE.md)
++add_notices (libjxl JXL/LICENSE JXL/PATENTS)
++add_notices (liblzma xz/COPYING.0BSD)
++add_notices (libpng PNG/LICENSE)
++add_notices (LibRaw LibRaw/COPYRIGHT LibRaw/LICENSE.CDDL
++             LibRaw/src/demosaic/dcb_demosaic.cpp LibRaw/src/x3f/x3f_utils_patched.cpp)
++add_notices (libtiff TIFF/LICENSE.md)
++add_notices (libultrahdr libuhdr/LICENSE libuhdr/third_party/image_io/LICENSE)
++add_notices (libwebp WebP/COPYING WebP/PATENTS)
++add_notices (OpenEXR OpenEXR/LICENSE.md OpenEXR/PATENTS)
++add_notices (OpenJPEG OpenJPEG/LICENSE)
++add_notices (OpenJPH openjph/LICENSE)
++add_notices (OpenVDB OpenVDB/LICENSE OpenVDB/RE-LICENSE_NOTE.txt)
++add_notices ("OpenVDB Blosc" OpenVDB/ext/blosc/openvdb/ext/blosc/LICENSE.txt
++             OpenVDB/ext/blosc/openvdb/ext/blosc/LICENSES/FASTLZ.txt
++             OpenVDB/ext/blosc/openvdb/ext/blosc/lz4/LICENSE)
++add_notices ("OpenVDB VCL" OpenVDB/ext/vcl/openvdb/ext/vcl/LICENSE)
++add_notices (Ptex Ptex/LICENSE)
++add_notices (pugixml pugixml/LICENSE.md)
++add_notices (robin-map Robinmap/LICENSE)
++add_notices (skcms JXL/third_party/skcms/LICENSE)
++add_notices (zlib ZLIB/LICENSE)
++add_notices (Zstandard zstd/LICENSE)
++install (FILES "${license_file}" DESTINATION .)
++
+ print_package_notfound_report ()
+--- a/src/cmake/build_fmt.cmake
++++ b/src/cmake/build_fmt.cmake
+@@ -6,10 +6,10 @@
+ # fmt by hand!
+ ######################################################################
+ 
+-set_cache (fmt_BUILD_VERSION 12.1.0 "fmt version for local builds")
++set_cache (fmt_BUILD_VERSION 12.2.1 "fmt version for local builds")
+ set (fmt_GIT_REPOSITORY "https://github.com/fmtlib/fmt")
+ set (fmt_GIT_TAG "${fmt_BUILD_VERSION}")
+-set_cache (fmt_GIT_COMMIT "407c905e45ad75fc29bf0f9bb7c5c2fd3475976f"
++set_cache (fmt_GIT_COMMIT "208219daff58f2a7438f6931cc2ddc358acf33ef"
+            "fmt commit hash to verify tag against")
+ # Note: fmt doesn't put "v" in front of version for its git tags
+ 
+--- a/src/cmake/build_Freetype.cmake
++++ b/src/cmake/build_Freetype.cmake
+@@ -6,10 +6,10 @@
+ # Freetype by hand!
+ ######################################################################
+ 
+-set_cache (Freetype_BUILD_VERSION 2.14.3 "Freetype version for local builds")
++set_cache (Freetype_BUILD_VERSION 2.15.0 "Freetype version for local builds")
+ set (Freetype_GIT_REPOSITORY "https://github.com/freetype/freetype")
+-set (Freetype_GIT_TAG "VER-2-14-3")
+-set (Freetype_GIT_COMMIT "0a0221a1347e2f1e07c395263540026e9a0aa7c7")
++set (Freetype_GIT_TAG "VER-2-15-0")
++set (Freetype_GIT_COMMIT "37515cf56ba3349656049edbed89ffc6f6466f2d")
+ set_cache (Freetype_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should a local Freetype build, if necessary, build shared libraries" ADVANCED)
+ # We would prefer to build a static Freetype, but haven't figured out how to make
+@@ -17,12 +17,6 @@
+ # downstream.
+ 
+ string (MAKE_C_IDENTIFIER ${Freetype_BUILD_VERSION} Freetype_VERSION_IDENT)
+-
+-# Conditionally disable support for PNG-compressed OpenType embedded bitmaps on MacOS
+-# https://github.com/AcademySoftwareFoundation/OpenImageIO/pull/4423#issuecomment-2455217897
+-if ( APPLE )
+-    set (_freetype_EXTRA_CMAKE_ARGS -DFT_DISABLE_PNG=ON )
+-endif ()
+ 
+ build_dependency_with_cmake(Freetype
+     VERSION         ${Freetype_BUILD_VERSION}
+@@ -33,7 +27,14 @@
+         -D BUILD_SHARED_LIBS=${Freetype_BUILD_SHARED_LIBS}
+         -D CMAKE_POSITION_INDEPENDENT_CODE=ON
+         -D CMAKE_INSTALL_LIBDIR=lib
+-        ${_freetype_EXTRA_CMAKE_ARGS}
++        -D FT_DISABLE_HARFBUZZ=ON
++        -D FT_DISABLE_BZIP2=ON
++        -D FT_DISABLE_BROTLI=OFF
++        -D FT_REQUIRE_BROTLI=ON
++        -D BROTLIDEC_LIBRARIES=${brotlidec_LIBRARY}
++        -D BROTLIDEC_INCLUDE_DIRS=${JXL_LOCAL_INSTALL_DIR}/include
++        -D FT_REQUIRE_PNG=ON
++        -D FT_REQUIRE_ZLIB=ON
+         # Fix for freetype breaking against cmake 4.0.
+         # Remove when freetype is fixed to declare its own minimum high enough.
+         -D CMAKE_POLICY_VERSION_MINIMUM=3.5
+--- a/src/cmake/build_GIF.cmake
++++ b/src/cmake/build_GIF.cmake
+@@ -9,10 +9,10 @@
+ # See build_GIF_CMakeLists.txt for details.
+ ######################################################################
+ 
+-set_cache (GIF_BUILD_VERSION "5.2.1" "GIFLIB version for local builds")
++set_cache (GIF_BUILD_VERSION "6.1.3" "GIFLIB version for local builds")
+ super_set (GIF_BUILD_GIT_REPOSITORY "https://git.code.sf.net/p/giflib/code")
+ super_set (GIF_BUILD_GIT_TAG "${GIF_BUILD_VERSION}")
+-super_set (GIF_BUILD_GIT_COMMIT "52b62de83d5facbbbde042b85bf3f61182e3bebd")
++super_set (GIF_BUILD_GIT_COMMIT "edff4aed17f857442ab0cac31566572ba08f93d3")
+ set_cache (GIF_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should execute a local GIFLIB build; if necessary, build shared libraries" ADVANCED)
+ 
+@@ -26,6 +26,7 @@
+     GIT_COMMIT      ${GIF_BUILD_GIT_COMMIT}
+     CMAKE_ARGS
+         -D BUILD_SHARED_LIBS=${GIF_BUILD_SHARED_LIBS}
++        -D CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>DLL
+ )
+ unset(GIF_CMAKELISTS_TEMPLATE_PATH)
+ 
+--- a/src/cmake/build_JXL.cmake
++++ b/src/cmake/build_JXL.cmake
+@@ -6,10 +6,10 @@
+ # JPEG XL (libjxl) by hand!
+ ######################################################################
+ 
+-set_cache (JXL_BUILD_VERSION 0.12.0 "libjxl version for local builds")
++set_cache (JXL_BUILD_VERSION 0.13.0 "libjxl version for local builds")
+ super_set (JXL_GIT_REPOSITORY "https://github.com/libjxl/libjxl")
+ super_set (JXL_GIT_TAG "v${JXL_BUILD_VERSION}")
+-super_set (JXL_GIT_COMMIT "a7a9c787341cf703dede03c2009fa460cae5e5df")
++super_set (JXL_GIT_COMMIT "5a7da83447212fe4900fc29ce97430b881caa67e")
+ 
+ set_cache (JXL_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should a local JXL build, if necessary, build shared libraries" ADVANCED)
+@@ -30,7 +30,7 @@
+     # libjxl vendors its required dependencies as submodules. Only these
+     # three are needed for the libraries themselves; skcms doubles as the
+     # color-management backend so no system lcms2 is required.
+-    GIT_SUBMODULES  third_party/brotli third_party/highway third_party/skcms
++    GIT_SUBMODULES  third_party/brotli third_party/skcms
+     CMAKE_ARGS
+         -D BUILD_SHARED_LIBS=${JXL_BUILD_SHARED_LIBS}
+         -D CMAKE_POSITION_INDEPENDENT_CODE=ON
+@@ -53,6 +53,7 @@
+         -D JPEGXL_ENABLE_TRANSCODE_JPEG=OFF
+         # Color management via the bundled skcms submodule.
+         -D JPEGXL_ENABLE_SKCMS=ON
++        -D JPEGXL_FORCE_SYSTEM_HWY=ON
+     )
+ 
+ # Signal to caller that we need to find again at the installed location
+--- a/src/cmake/build_libdeflate.cmake
++++ b/src/cmake/build_libdeflate.cmake
+@@ -6,10 +6,10 @@
+ # libdeflate by hand!
+ ######################################################################
+ 
+-set_cache (libdeflate_BUILD_VERSION 1.23 "libdeflate version for local builds")
++set_cache (libdeflate_BUILD_VERSION 1.27 "libdeflate version for local builds")
+ set (libdeflate_GIT_REPOSITORY "https://github.com/ebiggers/libdeflate")
+ set (libdeflate_GIT_TAG "v${libdeflate_BUILD_VERSION}")
+-set (libdeflate_GIT_COMMIT "78051988f96dc8d8916310d8b24021f01bd9e102")
++set (libdeflate_GIT_COMMIT "d168ceba9e89e6db03f463dfb0b05e1cf5dd2cf3")
+ set_cache (libdeflate_BUILD_SHARED_LIBS OFF # ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should a local libdeflate build, if necessary, build shared libraries" ADVANCED)
+ 
+@@ -26,6 +26,7 @@
+         -D CMAKE_POSITION_INDEPENDENT_CODE=ON
+         -D CMAKE_INSTALL_LIBDIR=lib
+         -D LIBDEFLATE_BUILD_GZIP=OFF
++        -D CMAKE_POLICY_DEFAULT_CMP0091=NEW
+     )
+ 
+ # Signal to caller that we need to find again at the installed location
+--- a/src/cmake/build_libjpeg-turbo.cmake
++++ b/src/cmake/build_libjpeg-turbo.cmake
+@@ -2,10 +2,10 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # https://github.com/Academ SoftwareFoundation/OpenImageIO
+ 
+-set_cache (libjpeg-turbo_BUILD_VERSION 3.1.2 "libjpeg-turbo version for local builds")
++set_cache (libjpeg-turbo_BUILD_VERSION 3.2.1 "libjpeg-turbo version for local builds")
+ set (libjpeg-turbo_GIT_REPOSITORY "https://github.com/libjpeg-turbo/libjpeg-turbo")
+ set (libjpeg-turbo_GIT_TAG "${libjpeg-turbo_BUILD_VERSION}")
+-set (libjpeg-turbo_GIT_COMMIT "4e151a4ad91001b3aa8c2ece2205c15f487ce320")
++set (libjpeg-turbo_GIT_COMMIT "7b4993786d856cbccabfc0ed2f923ba000e326cc")
+ set_cache (libjpeg-turbo_BUILD_SHARED_LIBS OFF #${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should a local libjpeg-turbo build, if necessary, build shared libraries" ADVANCED)
+ 
+@@ -19,6 +19,7 @@
+     CMAKE_ARGS
+         -D ENABLE_SHARED=${libjpeg-turbo_BUILD_SHARED_LIBS}
+         -D WITH_JPEG8=1
++        -D WITH_CRT_DLL=ON
+         -D CMAKE_INSTALL_LIBDIR=lib
+         -D CMAKE_POSITION_INDEPENDENT_CODE=1
+ 
+--- a/src/cmake/build_libuhdr.cmake
++++ b/src/cmake/build_libuhdr.cmake
+@@ -16,7 +16,11 @@
+ set_cache (libuhdr_BUILD_SHARED_LIBS OFF
+            DOC "Should execute a local libuhdr build, if necessary, build shared libraries" ADVANCED)
+ 
+-if (TARGET libjpeg-turbo::jpeg)
++if (TARGET libjpeg-turbo::jpeg-static)
++    get_target_property(JPEG_INCLUDE_DIR libjpeg-turbo::jpeg-static INTERFACE_INCLUDE_DIRECTORIES)
++    string(TOUPPER "${${PROJECT_NAME}_DEPENDENCY_BUILD_TYPE}" jpeg_config)
++    get_target_property(JPEG_LIBRARY libjpeg-turbo::jpeg-static "IMPORTED_LOCATION_${jpeg_config}")
++elseif (TARGET libjpeg-turbo::jpeg)
+     # We've had some trouble with libuhdr finding the JPEG resources it needs to
+     # build if we're using libjpeg-turbo, libuhdr needs an extra nudge.
+     get_target_property(JPEG_INCLUDE_DIR JPEG::JPEG INTERFACE_INCLUDE_DIRECTORIES)
+@@ -29,7 +33,7 @@
+ # libuhdr's own CMake install target does not work on Windows (it generates
+ # no install.vcxproj), so we skip CMake's install step there and instead
+ # manually place the built libs and header into the install dir below.
+-if (WIN32)
++if (WIN32 OR CMAKE_CROSSCOMPILING)
+     set (_libuhdr_noinstall NOINSTALL)
+ else ()
+     set (_libuhdr_noinstall)
+@@ -61,16 +65,10 @@
+     )
+ unset (_libuhdr_noinstall)
+ 
+-if (WIN32)
+-    # The multi-config VS generator puts the .lib under a per-config
+-    # subdirectory named for the config we built (${..._DEPENDENCY_BUILD_TYPE},
+-    # e.g. MinSizeRel for our wheel builds), not always "Release".
+-    file (GLOB _lib_files "${libuhdr_LOCAL_BUILD_DIR}/${${PROJECT_NAME}_DEPENDENCY_BUILD_TYPE}/*.lib")
++if (WIN32 OR CMAKE_CROSSCOMPILING)
++    file (GLOB _lib_files "${libuhdr_LOCAL_BUILD_DIR}/*uhdr*${CMAKE_STATIC_LIBRARY_SUFFIX}")
+     file (COPY ${_lib_files} DESTINATION ${libuhdr_LOCAL_INSTALL_DIR}/lib)
+-    unset (_lib_files)
+-    file (GLOB _header_files "${libuhdr_LOCAL_SOURCE_DIR}/ultrahdr_api.h")
+-    file (COPY ${_header_files} DESTINATION ${libuhdr_LOCAL_INSTALL_DIR}/include)
+-    unset (_header_files)
++    file (COPY "${libuhdr_LOCAL_SOURCE_DIR}/ultrahdr_api.h" DESTINATION ${libuhdr_LOCAL_INSTALL_DIR}/include)
+     # build_dependency_with_cmake() normally sets these after a successful
+     # install step; since we skipped that step above, set them by hand.
+     set (libuhdr_ROOT ${libuhdr_LOCAL_INSTALL_DIR})
+--- a/src/cmake/build_OpenEXR.cmake
++++ b/src/cmake/build_OpenEXR.cmake
+@@ -3,12 +3,12 @@
+ # https://github.com/AcademySoftwareFoundation/OpenImageIO
+ 
+ 
+-set_cache (OpenEXR_BUILD_VERSION 3.5.2 "OpenEXR version for local builds")
++set_cache (OpenEXR_BUILD_VERSION 3.5.5 "OpenEXR version for local builds")
+ set_cache (OpenEXR_GIT_REPOSITORY "https://github.com/AcademySoftwareFoundation/OpenEXR"
+            "Repo to use" ADVANCED)
+ set_cache (OpenEXR_GIT_TAG "v${OpenEXR_BUILD_VERSION}"
+            "Specific git tag to build" ADVANCED)
+-set_cache (OpenEXR_GIT_COMMIT "69b2604fc76e370615438bdc8d2cd95b9349c12e"
++set_cache (OpenEXR_GIT_COMMIT "486e238dd28ba6fed22528005b05f9f15bef0cc0"
+            "Expected git commit hash corresponding to the tag" ADVANCED)
+ set_cache (OpenEXR_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            "Should a local OpenEXR build, if necessary, build shared libraries" ADVANCED)
+@@ -48,7 +48,7 @@
+     GIT_COMMIT      ${OpenEXR_GIT_COMMIT}
+     CMAKE_ARGS
+         -D BUILD_SHARED_LIBS=${OpenEXR_BUILD_SHARED_LIBS}
+-        -D OPENEXR_FORCE_INTERNAL_DEFLATE=ON
++        -D OPENEXR_FORCE_INTERNAL_DEFLATE=OFF
+         # Don't built unnecessary parts of OpenEXR
+         -D BUILD_TESTING=OFF
+         -D BUILD_WEBSITE=OFF
+--- a/src/cmake/build_OpenJPEG.cmake
++++ b/src/cmake/build_OpenJPEG.cmake
+@@ -19,7 +19,8 @@
+     GIT_TAG         ${OpenJPEG_GIT_TAG}
+     GIT_COMMIT      ${OpenJPEG_GIT_COMMIT}
+     CMAKE_ARGS
+-        -D BUILD_CODEC=OFF 
++        -D BUILD_CODEC=OFF
++        -D BUILD_SHARED_LIBS=OFF
+         -D CMAKE_POSITION_INDEPENDENT_CODE=ON
+     )
+ # Signal to caller that we need to find again at the installed location
+--- a/src/cmake/build_openjph.cmake
++++ b/src/cmake/build_openjph.cmake
+@@ -2,13 +2,10 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # https://github.com/AcademySoftwareFoundation/OpenImageIO
+ 
+-# Keep this at 0.32.x for now: OpenEXR 3.5 only accepts openjph 0.32.x, and
+-# falls back to bundling its own copy of 0.32 otherwise, which then collides
+-# with ours when both are linked statically.
+-set_cache (openjph_BUILD_VERSION 0.32.0 "openjph version for local builds")
++set_cache (openjph_BUILD_VERSION 0.33.0 "openjph version for local builds")
+ set (openjph_GIT_REPOSITORY "https://github.com/aous72/OpenJPH.git")
+ set_cache (openjph_GIT_TAG "${openjph_BUILD_VERSION}" "Git branch or tag")
+-set_cache (openjph_GIT_COMMIT "23c422895ce6c3a156935222e4715ee0b7be952c"
++set_cache (openjph_GIT_COMMIT "345a8bcd1c7a3908e3870797057277660a412073"
+            "commit hash to verify tag against")
+ set_cache (openjph_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should a local openjph build, if necessary, build shared libraries" ADVANCED)
+--- a/src/cmake/build_PNG.cmake
++++ b/src/cmake/build_PNG.cmake
+@@ -6,10 +6,10 @@
+ # PNG by hand!
+ ######################################################################
+ 
+-set_cache (PNG_BUILD_VERSION 1.6.58 "PNG version for local builds")
++set_cache (PNG_BUILD_VERSION 1.6.59 "PNG version for local builds")
+ super_set (PNG_BUILD_GIT_REPOSITORY "https://github.com/pnggroup/libpng")
+ super_set (PNG_BUILD_GIT_TAG "v${PNG_BUILD_VERSION}")
+-super_set (PNG_BUILD_GIT_COMMIT "3061454d980de7d53608f594194cfac722721d2a")
++super_set (PNG_BUILD_GIT_COMMIT "cd952f49f95bb27154ae77dbb103032d95f6e580")
+ super_set (PNG_BUILD_EXTRA_CMAKE_ARGS "")
+ set_cache (PNG_BUILD_SHARED_LIBS OFF
+            DOC "Should execute a local PNG build, if necessary, build shared libraries" ADVANCED)
+--- a/src/cmake/build_TIFF.cmake
++++ b/src/cmake/build_TIFF.cmake
+@@ -6,10 +6,10 @@
+ # TIFF by hand!
+ ######################################################################
+ 
+-set_cache (TIFF_BUILD_VERSION 4.7.1 "TIFF version for local builds")
++set_cache (TIFF_BUILD_VERSION 4.7.2 "TIFF version for local builds")
+ set (TIFF_GIT_REPOSITORY "https://gitlab.com/libtiff/libtiff.git")
+ set_cache (TIFF_GIT_TAG "v${TIFF_BUILD_VERSION}" "Git branch or tag")
+-set_cache (TIFF_GIT_COMMIT "5fe20d0e9aba49a6a350ed533459d1505203838f"
++set_cache (TIFF_GIT_COMMIT "d01a94be176f5f6a87f7ee1c0b32e65416aa2b4d"
+            "commit hash to verify tag against")
+ set_cache (TIFF_BUILD_SHARED_LIBS  ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            "Should a local TIFF build, if necessary, build shared libraries" ADVANCED)
+@@ -25,16 +25,14 @@
+ alias_library_if_not_exists (ZSTD::ZSTD zstd::libzstd_static)
+ alias_library_if_not_exists (ZSTD::ZSTD zstd::libzstd_shared)
+ 
+-if (TARGET libjpeg-turbo::jpeg)
+-    # We've had some trouble with TIFF finding the JPEG resources it needs to
+-    # build if we're using libjpeg-turbo, TIFF needs an extra nudge.
+-    get_target_property(JPEG_INCLUDE_DIRS JPEG::JPEG INTERFACE_INCLUDE_DIRECTORIES)
+-    get_target_property(JPEG_LIBRARIES JPEG::JPEG INTERFACE_LINK_LIBRARIES)
+-    set (JPEG_FOUND TRUE)
+-    set (MORE_TIFF_CMAKE_ARGS
+-         -D JPEG_INCLUDE_DIR=${JPEG_INCLUDE_DIRS}
+-         -D JPEG_LIBRARY=${JPEG_LIBRARIES} )
+-endif ()
++get_target_property (jpeg_include libjpeg-turbo::jpeg-static INTERFACE_INCLUDE_DIRECTORIES)
++string (TOUPPER "${${PROJECT_NAME}_DEPENDENCY_BUILD_TYPE}" jpeg_config)
++get_target_property (jpeg_library libjpeg-turbo::jpeg-static "IMPORTED_LOCATION_${jpeg_config}")
++set (MORE_TIFF_CMAKE_ARGS
++    "-Djpeg-prefer-standard=ON"
++    "-DJPEG_INCLUDE_DIR=${jpeg_include}"
++    "-DJPEG_LIBRARY=${jpeg_library}"
++)
+ 
+ # libtiff's WEBP codec (for TIFF files using COMPRESSION_WEBP) needs libwebp,
+ # so search for it if we don't already have its target.
+@@ -115,10 +113,11 @@
+         -D tiff-tests=OFF
+         -D tiff-docs=OFF
+         -D libdeflate=ON
+-        -D lzma=OFF
++        -D lzma=ON
+         -D zstd=${TIFF_USE_ZSTD}
+         -D jbig=OFF
+-        -D lerc=OFF
++        -D lerc=ON
++        -D "CMAKE_C_FLAGS=-DLERC_STATIC -DLZMA_API_STATIC"
+         -D webp=${TIFF_USE_WEBP}
+         ${MORE_TIFF_CMAKE_ARGS}
+     )
+--- a/src/cmake/build_ZLIB.cmake
++++ b/src/cmake/build_ZLIB.cmake
+@@ -6,10 +6,10 @@
+ # ZLIB by hand!
+ ######################################################################
+ 
+-set_cache (ZLIB_BUILD_VERSION 1.3.1 "ZLIB version for local builds")
++set_cache (ZLIB_BUILD_VERSION 1.4 "ZLIB version for local builds")
+ set (ZLIB_GIT_REPOSITORY "https://github.com/madler/zlib")
+ set (ZLIB_GIT_TAG "v${ZLIB_BUILD_VERSION}")
+-set (ZLIB_GIT_COMMIT "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf")
++set (ZLIB_GIT_COMMIT "99623ef7097352da7993ba614161fd6a311e046e")
+ 
+ set_cache (ZLIB_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should execute a local ZLIB build, if necessary, build shared libraries" ADVANCED)
+@@ -22,7 +22,8 @@
+     GIT_TAG         ${ZLIB_GIT_TAG}
+     GIT_COMMIT      ${ZLIB_GIT_COMMIT}
+     CMAKE_ARGS
+-        -D BUILD_SHARED_LIBS=${ZLIB_BUILD_SHARED_LIBS}
++        -D ZLIB_BUILD_SHARED=OFF
++        -D ZLIB_BUILD_TESTING=OFF
+         -D CMAKE_POSITION_INDEPENDENT_CODE=ON
+         -D CMAKE_INSTALL_LIBDIR=lib
+         # Fix for zlib breaking against cmake 4.0.
+--- a/src/cmake/build_zstd.cmake
++++ b/src/cmake/build_zstd.cmake
+@@ -6,10 +6,10 @@
+ # zstd by hand!
+ ######################################################################
+ 
+-set_cache (zstd_BUILD_VERSION 1.5.7 "zstd version for local builds")
++set_cache (zstd_BUILD_VERSION 1.6.0 "zstd version for local builds")
+ set (zstd_GIT_REPOSITORY "https://github.com/facebook/zstd")
+ set (zstd_GIT_TAG "v${zstd_BUILD_VERSION}")
+-set (zstd_GIT_COMMIT "f8745da6ff1ad1e7bab384bd1f9d742439278e99")
++set (zstd_GIT_COMMIT "916e8e70b33317d469a41ee837e47317807815c8")
+ set_cache (zstd_BUILD_SHARED_LIBS OFF # ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
+            DOC "Should a local zstd build, if necessary, build shared libraries" ADVANCED)
+ 
+--- a/src/cmake/compiler.cmake
++++ b/src/cmake/compiler.cmake
+@@ -207,8 +207,8 @@
+     add_compile_definitions (_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
+ endif (MSVC)
+ 
+-if (${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD"
+-    AND ${CMAKE_SYSTEM_PROCESSOR} STREQUAL "i386")
++if (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD"
++    AND CMAKE_SYSTEM_PROCESSOR STREQUAL "i386")
+     # For FreeBSD, minimum arch of i586 is needed for atomic cpu instructions
+     add_compile_options (-march=i586)
+ endif ()
+@@ -868,9 +868,7 @@
+                                  ${BASEPOINT}/${CMAKE_INSTALL_LIBDIR}
+                                  ${BASEPOINT}/../${CMAKE_INSTALL_LIBDIR})
+     endif ()
+-    # add the automatically determined parts of the RPATH that
+-    # point to directories outside the build tree to the install RPATH
+-    set (CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
++    set (CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+     message (VERBOSE "CMAKE_INSTALL_RPATH = ${CMAKE_INSTALL_RPATH}")
+ endif ()
+ 
+@@ -905,10 +903,20 @@
+         set(namelink_option)
+     endif()
+ 
++    foreach (library IN LISTS INSTALL_TARGETS_UNPARSED_ARGUMENTS)
++        set_property (TARGET ${library} PROPERTY VERSION)
++        set_property (TARGET ${library} PROPERTY SOVERSION)
++        if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
++            set_target_properties (${library} PROPERTIES FRAMEWORK TRUE
++                MACOSX_FRAMEWORK_IDENTIFIER "org.openimageio.${library}")
++        endif ()
++    endforeach ()
++
+     # Use the install command with the appropriate options
+     install (TARGETS ${INSTALL_TARGETS_UNPARSED_ARGUMENTS}
+              EXPORT ${PROJ_NAME}_EXPORTED_TARGETS
+              RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT user
+              LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT user ${namelink_option}
+-             ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT developer)
++             ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT developer
++             FRAMEWORK DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT user)
+ endmacro()
+--- a/src/cmake/dependency_utils.cmake
++++ b/src/cmake/dependency_utils.cmake
+@@ -26,6 +26,9 @@
+ set_cache (${PROJECT_NAME}_LOCAL_DEPS_ROOT "${PROJECT_BINARY_DIR}/deps"
+            "Directory were we do local builds of dependencies")
+ list (APPEND CMAKE_PREFIX_PATH ${${PROJECT_NAME}_LOCAL_DEPS_ROOT}/dist)
++if (CMAKE_CROSSCOMPILING)
++    list (PREPEND CMAKE_FIND_ROOT_PATH "${${PROJECT_NAME}_LOCAL_DEPS_ROOT}/dist")
++endif ()
+ include_directories(BEFORE ${${PROJECT_NAME}_LOCAL_DEPS_ROOT}/dist/include)
+ 
+ # Build type for locally built dependencies. Default to the same build type
+@@ -1002,6 +1005,24 @@
+         list(APPEND _pkg_CMAKE_ARGS "-DCMAKE_IGNORE_PREFIX_PATH=${CMAKE_IGNORE_PREFIX_PATH_ESCAPED}")
+     endif()
+ 
++    if (CMAKE_CROSSCOMPILING AND NOT CMAKE_TOOLCHAIN_FILE)
++        list (APPEND _pkg_CMAKE_ARGS "-DCMAKE_SYSTEM_NAME=${CMAKE_SYSTEM_NAME}")
++    endif ()
++    foreach (variable IN ITEMS
++             CMAKE_TOOLCHAIN_FILE CMAKE_SYSTEM_PROCESSOR
++             CMAKE_OSX_ARCHITECTURES CMAKE_OSX_DEPLOYMENT_TARGET CMAKE_OSX_SYSROOT
++             ANDROID_ABI ANDROID_PLATFORM ANDROID_STL ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES
++             CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ZLIB_USE_STATIC_LIBS)
++        if (DEFINED ${variable})
++            list (APPEND _pkg_CMAKE_ARGS "-D${variable}=${${variable}}")
++        endif ()
++    endforeach ()
++
++    if (CMAKE_FIND_ROOT_PATH)
++        string (REPLACE ";" "\\;" find_roots "${CMAKE_FIND_ROOT_PATH}")
++        list (APPEND _pkg_CMAKE_ARGS "-DCMAKE_FIND_ROOT_PATH=${find_roots}")
++    endif ()
++
+     # Pass along any CMAKE_MSVC_RUNTIME_LIBRARY
+     if (WIN32 AND CMAKE_MSVC_RUNTIME_LIBRARY)
+         list (APPEND _pkg_CMAKE_ARGS -DCMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY})
+@@ -1012,9 +1033,16 @@
+     execute_process (COMMAND
+         ${CMAKE_COMMAND}
+             # Put things in our special local build areas
++                -G "${CMAKE_GENERATOR}"
+                 -S ${${pkgname}_LOCAL_SOURCE_DIR}/${_pkg_SOURCE_SUBDIR}
+                 -B ${${pkgname}_LOCAL_BUILD_DIR}
+                 -DCMAKE_INSTALL_PREFIX=${${pkgname}_LOCAL_INSTALL_DIR}
++                -DCMAKE_PREFIX_PATH=${${pkgname}_LOCAL_INSTALL_DIR}
++                -DCMAKE_POSITION_INDEPENDENT_CODE=ON
++                -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
++                -DCMAKE_INSTALL_LIBDIR=lib
++                -DBUILD_SHARED_LIBS=OFF
++                -DBUILD_TESTING=OFF
+             # Same build type as us
+                 -DCMAKE_BUILD_TYPE=${${PROJECT_NAME}_DEPENDENCY_BUILD_TYPE}
+                 -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
+--- a/src/cmake/externalpackages.cmake
++++ b/src/cmake/externalpackages.cmake
+@@ -40,14 +40,13 @@
+ checked_find_package (ZLIB REQUIRED)  # Needed by several packages
+ 
+ # Help set up this target for libtiff config file when using static libtiff
+-if (NOT TARGET CMath::CMath)
+-    find_library (MATH_LIBRARY m)
+-    if (NOT MATH_LIBRARY-NOTFOUND)
+-        add_library (CMath::CMath UNKNOWN IMPORTED)
+-        set_property (TARGET CMath::CMath
+-                      APPEND PROPERTY IMPORTED_LOCATION  ${MATH_LIBRARY})
+-    endif ()
+-endif ()
++if (NOT WIN32 AND NOT TARGET CMath::CMath)
++    add_library (CMath::CMath INTERFACE IMPORTED)
++    target_link_libraries (CMath::CMath INTERFACE m)
++endif ()
++
++checked_find_package (libdeflate REQUIRED CONFIG)
++alias_library_if_not_exists (Deflate::Deflate libdeflate::libdeflate_static)
+ 
+ # IlmBase & OpenEXR
+ checked_find_package (Imath REQUIRED
+@@ -116,11 +115,46 @@
+ # WebP must be found before TIFF, so that an auto-built libtiff can use it.
+ checked_find_package (WebP VERSION_MIN 1.1)
+ 
++build_dependency_with_cmake(Lerc
++    VERSION 4.3.1
++    GIT_REPOSITORY https://github.com/Esri/lerc
++    GIT_TAG v4.3.1
++    GIT_COMMIT 41fcb1e42c45a57316f532b9dd775454966d5e6f
++    CMAKE_ARGS -DBUILD_SHARED_LIBS=OFF
++)
++build_dependency_with_cmake(xz
++    VERSION 5.8.5
++    GIT_REPOSITORY https://github.com/tukaani-project/xz
++    GIT_TAG v5.8.5
++    GIT_COMMIT 4ff438ec456af147cd881dc2e168c7d555ef5b51
++    CMAKE_ARGS -DXZ_TOOL_XZ=OFF -DXZ_TOOL_XZDEC=OFF -DXZ_TOOL_LZMADEC=OFF
++               -DXZ_TOOL_LZMAINFO=OFF -DXZ_DOC=OFF -DXZ_NLS=OFF
++)
++find_package(liblzma CONFIG REQUIRED)
++find_library(LERC_LIBRARY NAMES Lerc REQUIRED)
++add_library(LERC::LERC UNKNOWN IMPORTED)
++set_target_properties(LERC::LERC PROPERTIES IMPORTED_LOCATION "${LERC_LIBRARY}")
++
+ checked_find_package (TIFF REQUIRED
+                       VERSION_MIN 4.1
+                       RECOMMEND_MIN 4.5
+                       RECOMMEND_MIN_REASON "4.2+ for GPS, 4.5+ various security fixes")
+ alias_library_if_not_exists (TIFF::TIFF TIFF::tiff)
++
++build_dependency_with_cmake(hwy
++    VERSION 1.4.0
++    GIT_REPOSITORY https://github.com/google/highway
++    GIT_TAG 1.4.0
++    GIT_COMMIT 2607d3b5b0113992fe84d3848859eae13b3b52c1
++    CMAKE_ARGS -DHWY_ENABLE_TESTS=OFF -DHWY_ENABLE_EXAMPLES=OFF
++)
++
++build_dependency_with_cmake(pugixml
++    VERSION 1.16
++    GIT_REPOSITORY https://github.com/zeux/pugixml
++    GIT_TAG v1.16
++    GIT_COMMIT c8033ce9d039e7f9d134877c363397b3cfe20816
++)
+ 
+ # JPEG XL
+ option (USE_JXL "Enable JPEG XL support" ON)
+@@ -187,9 +221,33 @@
+ 
+ # Intel TBB
+ set (TBB_USE_DEBUG_BUILD OFF)
+-checked_find_package (TBB 2017
++checked_find_package (TBB 2017 COMPONENTS tbb
+                       SETVARIABLES OIIO_TBB
+                       PREFER_CONFIG)
++
++file (WRITE "${PROJECT_BINARY_DIR}/dcmtk-options.cmake"
++    "set(DCMTK_MODULES ofstd oflog oficonv dcmdata dcmimgle dcmimage CACHE STRING \"\")")
++build_dependency_with_cmake(DCMTK
++    VERSION 3.7.1
++    GIT_REPOSITORY https://github.com/DCMTK/dcmtk
++    GIT_TAG DCMTK-3.7.1
++    GIT_COMMIT 108acdae424d6999b2e398243938d8c563315ecf
++    CMAKE_ARGS -C "${PROJECT_BINARY_DIR}/dcmtk-options.cmake"
++        -DBUILD_APPS=OFF -DDCMTK_WITH_DOXYGEN=OFF
++        -DDCMTK_DEFAULT_DICT=builtin -DDCMTK_ENABLE_BUILTIN_OFICONV_DATA=ON
++        -DDCMTK_WITH_OPENSSL=OFF -DDCMTK_WITH_XML=OFF -DDCMTK_WITH_ICONV=OFF
++        -DDCMTK_WITH_WRAP=OFF -DDCMTK_WITH_OPENJPEG=OFF
++        -DDCMTK_WITH_PNG=OFF -DDCMTK_WITH_TIFF=OFF
++        -DDCMTK_OVERWRITE_WIN32_COMPILER_FLAGS=OFF
++)
++
++build_dependency_with_cmake(Ptex
++    VERSION 2.5.4
++    GIT_REPOSITORY https://github.com/wdas/ptex
++    GIT_TAG v2.5.4
++    GIT_COMMIT 42787491dbea182e339074d305b782b14f1ca2be
++    CMAKE_ARGS -DPTEX_BUILD_SHARED_LIBS=OFF -DPTEX_BUILD_DOCS=OFF
++)
+ 
+ # DCMTK is used to read DICOM images
+ checked_find_package (DCMTK CONFIG VERSION_MIN 3.6.2)
+@@ -204,11 +262,25 @@
+                       RECOMMEND_MIN 1.16
+                       RECOMMEND_MIN_REASON "1.16 for orientation support, 1.17 for monochrome support")
+ 
+-checked_find_package (LibRaw
+-                      VERSION_MIN 0.21.0
+-                      RECOMMEND_MIN 0.21.3
+-                      RECOMMEND_MIN_REASON "0.21.3 for many security fixes"
+-                      PRINT LibRaw_r_LIBRARIES)
++include (FetchContent)
++set (LibRaw_SOURCE_URL "https://github.com/LibRaw/LibRaw/archive/cf02d66eb5c19d4e46df7aee0582e47a4918509a.tar.gz")
++FetchContent_Declare (LibRaw
++    URL "${LibRaw_SOURCE_URL}"
++    URL_HASH SHA256=f2d01366f36640e8a5079b2ea8e3ec64d4c4a844e005257fca2f65c95b87670d
++    SOURCE_DIR "${OpenImageIO_LOCAL_DEPS_ROOT}/LibRaw"
++)
++FetchContent_MakeAvailable (LibRaw)
++file (GLOB_RECURSE libraw_sources "${libraw_SOURCE_DIR}/src/*.cpp")
++list (FILTER libraw_sources EXCLUDE REGEX "_ph[.]cpp$")
++add_library (raw_r STATIC ${libraw_sources})
++set_target_properties (raw_r PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
++target_include_directories (raw_r SYSTEM PUBLIC "${libraw_SOURCE_DIR}")
++target_compile_definitions (raw_r PUBLIC LIBRAW_NODLL
++    PRIVATE USE_ZLIB USE_JPEG USE_JPEG8 USE_X3FTOOLS USE_6BY9RPI)
++target_link_libraries (raw_r PRIVATE ZLIB::ZLIB libjpeg-turbo::jpeg-static $<$<PLATFORM_ID:Windows>:ws2_32>)
++
++set (LIBRAW_FOUND TRUE)
++set (LibRaw_r_LIBRARIES raw_r)
+ 
+ checked_find_package (OpenJPEG VERSION_MIN 2.0
+                       RECOMMEND_MIN 2.2
+@@ -223,10 +295,17 @@
+ # SameMinorVersion compatibility, so passing our minimum to find_package would
+ # reject any newer minor release.
+ 
+-checked_find_package (OpenVDB
+-                      VERSION_MIN  9.0
+-                      DEPS         TBB
+-                      DEFINITIONS  USE_OPENVDB=1)
++build_dependency_with_cmake(OpenVDB
++    VERSION 14.0.0
++    GIT_REPOSITORY https://github.com/AcademySoftwareFoundation/openvdb
++    GIT_TAG v14.0.0
++    GIT_COMMIT ecae2bda85744412b0cd47e1b8e1e4e76beb7b88
++    CMAKE_ARGS -DOPENVDB_BUILD_BINARIES=OFF -DOPENVDB_CORE_SHARED=OFF
++        -DUSE_EXPLICIT_INSTANTIATION=OFF -DUSE_IMATH_HALF=ON -DImath_DIR=${Imath_DIR}
++        -DUSE_ZLIB=ON -DUSE_ZSTD=ON -DTBB_DIR=${TBB_DIR}
++        -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>DLL
++)
++checked_find_package (OpenVDB REQUIRED CONFIG DEFINITIONS USE_OPENVDB=1)
+ 
+ checked_find_package (Ptex PREFER_CONFIG)
+ if (NOT Ptex_FOUND OR NOT Ptex_VERSION)
+--- a/src/cmake/Config.cmake.in
++++ b/src/cmake/Config.cmake.in
+@@ -5,9 +5,16 @@
+ @PACKAGE_INIT@
+ 
+ include(CMakeFindDependencyMacro)
++
++if (NOT TARGET OpenColorIO::OpenColorIO)
++    find_dependency(OpenColorIO @OpenColorIO_VERSION@ EXACT CONFIG)
++endif ()
++
++if ("@OIIO_TBB@" AND NOT TARGET TBB::tbb)
++    find_dependency(TBB @TBB_VERSION@ EXACT CONFIG COMPONENTS tbb)
++endif ()
+ 
+ # add here all the find_dependency() whenever switching to config based dependencies
+-if (NOT @OPENIMAGEIO_CONFIG_DO_NOT_FIND_IMATH@ AND NOT OPENIMAGEIO_CONFIG_DO_NOT_FIND_IMATH)
+-    find_dependency(Imath @Imath_VERSION@
+-                    HINTS @Imath_DIR@)
++if (NOT TARGET Imath::Imath)
++    find_dependency(Imath @Imath_VERSION@ EXACT CONFIG)
+ endif ()
+@@ -47,7 +54,6 @@
+     endif ()
+     find_dependency(TIFF)
+     find_dependency(OpenEXR)
+-    find_dependency(OpenColorIO)
+     if (@GIF_FOUND@)
+         find_dependency(GIF)
+     endif()
+@@ -94,9 +100,6 @@
+                 IMPORTED_LOCATION "${_OIIO_libuhdr_LIBRARY}")
+         endif ()
+     endif ()
+-    if ("@OIIO_TBB@")
+-        find_dependency(TBB)
+-    endif ()
+ endif ()
+ 
+ # Compute the installation prefix relative to this file. Note that cmake files are installed
+@@ -122,6 +125,10 @@
+ 
+ include ("${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@Targets.cmake")
+ 
++if (NOT TARGET OpenImageIO::OpenImageIO_Util)
++    add_library(OpenImageIO::OpenImageIO_Util ALIAS OpenImageIO::OpenImageIO)
++endif ()
++
+ check_required_components ("@PROJECT_NAME@")
+ 
+ # Set a CMake variable that says if this OpenImageIO build has OCIO support
+--- a/src/cmake/modules/FindJXL.cmake
++++ b/src/cmake/modules/FindJXL.cmake
+@@ -44,14 +44,9 @@
+   set(JXL_INCLUDES ${JXL_INCLUDE_DIR})
+   # A static libjxl does not carry its dependencies, which are installed
+   # alongside it, so link those too.
+-  # ponytail: can't tell a static .lib from an import .lib on Windows, where
+-  # local builds default to shared anyway.
+-  if (JXL_LIBRARY MATCHES "\\.a$")
+-    get_filename_component (_jxl_libdir ${JXL_LIBRARY} DIRECTORY)
+-    foreach (_jxl_dep jxl_cms brotlienc brotlidec brotlicommon hwy)
+-      if (EXISTS ${_jxl_libdir}/lib${_jxl_dep}.a)
+-        list (APPEND JXL_LIBRARIES ${_jxl_libdir}/lib${_jxl_dep}.a)
+-      endif ()
+-    endforeach ()
+-  endif ()
++  foreach (_jxl_dep jxl_cms brotlienc brotlidec brotlicommon)
++    find_library (${_jxl_dep}_LIBRARY NAMES ${_jxl_dep} ${_jxl_dep}-static
++                  PATHS "${JXL_LOCAL_INSTALL_DIR}/lib" NO_DEFAULT_PATH REQUIRED)
++    list (APPEND JXL_LIBRARIES "${${_jxl_dep}_LIBRARY}")
++  endforeach ()
+ endif(JXL_FOUND)
+--- a/src/jpegxl.imageio/CMakeLists.txt
++++ b/src/jpegxl.imageio/CMakeLists.txt
+@@ -6,7 +6,7 @@
+     add_oiio_plugin (jxlinput.cpp jxloutput.cpp
+                      INCLUDE_DIRS ${JXL_INCLUDES}
+                      LINK_LIBRARIES ${JXL_LIBRARIES}
+-                     DEFINITIONS "USE_JXL")
++                     DEFINITIONS USE_JXL JXL_STATIC_DEFINE)
+ else()
+     message (WARNING "JPEG XL plugin will not be built")
+ endif()
+--- a/src/openvdb.imageio/CMakeLists.txt
++++ b/src/openvdb.imageio/CMakeLists.txt
+@@ -4,7 +4,5 @@
+ 
+ if (OpenVDB_FOUND)
+     add_oiio_plugin (openvdbinput.cpp
+-                     INCLUDE_DIRS  ${OPENVDB_INCLUDES} ${TBB_INCLUDE_DIRS}
+-                     LINK_LIBRARIES  ${OPENVDB_LIBRARIES}
+-                                     $<TARGET_NAME_IF_EXISTS:TBB::tbb>)
++                     LINK_LIBRARIES  OpenVDB::openvdb_static)
+ endif()
+--- a/src/libOpenImageIO/CMakeLists.txt
++++ b/src/libOpenImageIO/CMakeLists.txt
+@@ -146,10 +146,12 @@
+ target_compile_features (OpenImageIO
+                          INTERFACE cxx_std_${DOWNSTREAM_CXX_STANDARD})
+ 
++target_compile_definitions (OpenImageIO PRIVATE OpenImageIO_Util_EXPORTS)
++target_compile_options (OpenImageIO INTERFACE $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/utf-8>)
+ target_link_directories (OpenImageIO PRIVATE ${format_plugin_lib_dirs})
+ 
+ target_link_libraries (OpenImageIO
+-        PUBLIC
++        PRIVATE
+             OpenImageIO_Util
+-            ${OPENIMAGEIO_IMATH_DEPENDENCY_VISIBILITY}
++        PUBLIC
+             Imath::Imath
+--- a/src/libutil/CMakeLists.txt
++++ b/src/libutil/CMakeLists.txt
+@@ -29,12 +29,12 @@
+ 
+ function (setup_oiio_util_library targetname)
+     if (BUILD_SHARED_LIBS AND NOT targetname MATCHES "static")
+-        set (libtype SHARED)
++        set (libtype OBJECT)
+     else ()
+         set (libtype STATIC)
+     endif ()
+     
+-    if (WIN32)
++    if (WIN32 AND NOT libtype STREQUAL "OBJECT")
+         configure_file(../build-scripts/version_win32.rc.in "${CMAKE_CURRENT_BINARY_DIR}/version_win32.rc" @ONLY)
+         add_library (${targetname} ${libtype} ${libOpenImageIO_Util_srcs} ${CMAKE_CURRENT_BINARY_DIR}/version_win32.rc)
+     else ()
+@@ -120,7 +120,9 @@
+     set_target_properties (${targetname} PROPERTIES
+                            LINK_FLAGS ${OpenImageIO_Util_LINK_FLAGS})
+     
+-    if (SKBUILD)
++    if (libtype STREQUAL "OBJECT")
++        target_compile_definitions (${targetname} PRIVATE OpenImageIO_Util_EXPORTS)
++    elseif (SKBUILD)
+         set (PYTHON_SITE_DIR .)
+         install_targets (NAMELINK_SKIP ${targetname})
+     else ()
+--- a/src/jpegxl.imageio/jxlinput.cpp
++++ b/src/jpegxl.imageio/jxlinput.cpp
+@@ -112,12 +112,9 @@
+     if (!ioproxy || ioproxy->mode() != Filesystem::IOProxy::Read)
+         return false;
+ 
+-    uint8_t magic[128] {};
++    uint8_t magic[12] {};
+     const size_t numRead = ioproxy->pread(magic, sizeof(magic), 0);
+-    if (numRead != sizeof(magic))
+-        return false;
+-
+-    JxlSignature signature = JxlSignatureCheck(magic, sizeof(magic));
++    JxlSignature signature = JxlSignatureCheck(magic, numRead);
+     switch (signature) {
+     case JXL_SIG_CODESTREAM:
+     case JXL_SIG_CONTAINER: break;
