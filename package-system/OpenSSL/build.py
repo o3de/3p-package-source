@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 from shared import (
@@ -24,6 +25,17 @@ from shared import (
 )
 
 CODECS = ("brotli", "zlib", "zstd")
+
+
+def source_date_epoch(source_dir: Path) -> str:
+    version_file = source_dir / "VERSION.dat"
+    version = version_file.read_text(encoding="utf-8")
+    release = re.search(r'^RELEASE_DATE="([^"]+)"$', version, re.MULTILINE)
+    if not release:
+        raise SystemExit(f"Missing RELEASE_DATE in {version_file}")
+
+    midnight = datetime.strptime(release[1], "%d %b %Y").replace(tzinfo=timezone.utc)
+    return str(int(midnight.timestamp()))
 
 
 def build_dependencies(
@@ -296,6 +308,7 @@ def build(target: str, temp_dir: Path, install_dir: Path) -> None:
         raise SystemExit(f"Unsupported OpenSSL target: {target}")
 
     env = os.environ.copy()
+    env["SOURCE_DATE_EPOCH"] = source_date_epoch(temp_dir / "src")
     build_dir = temp_dir / "build"
     dependency_install = build_dir / "dependencies-install"
     openssl_options, cmake_options = configure_toolchain(target, env)
