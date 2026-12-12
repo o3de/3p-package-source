@@ -42,7 +42,10 @@ tar -xzf "$SQLITE_ARCHIVE" -C "$WORKSPACE" || exit 1
 mkdir -p "$SQLITE_BUILD" || exit 1
 (
     cd "$SQLITE_BUILD" &&
-    "$SQLITE_SRC/configure" --disable-shared --disable-readline --fts4 --fts5 --rtree CFLAGS="-O2 -fPIC" &&
+    "$SQLITE_SRC/configure" --disable-shared --disable-readline --fts4 --fts5 --rtree \
+        CFLAGS="-O2 -fPIC -DSQLITE_ENABLE_GEOPOLY -DSQLITE_SOUNDEX \
+                -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_STMTVTAB \
+                -DSQLITE_ENABLE_BYTECODE_VTAB -DSQLITE_ENABLE_OFFSET_SQL_FUNC" &&
     make libsqlite3.a
 ) || exit 1
 
@@ -130,6 +133,8 @@ export LIBZSTD_LIBS="$ZSTD_LIB_PATH/lib/libzstd.a -pthread"
 # Build from the source with optimizations and shared libs enabled , and override the RPATH and bzip include/lib paths
 ./configure --prefix=${BUILD_FOLDER}/python\
  --enable-optimizations\
+ --with-lto\
+ --enable-safety\
  --with-ensurepip=install\
  --without-system-libmpdec\
  --enable-shared LDFLAGS='-Wl,-rpath=\$$ORIGIN:\$$ORIGIN/../lib:\$$ORIGIN/../.. -L../ffi_lib/lib -L../zstd_lib/lib'\
@@ -140,6 +145,8 @@ then
     exit 1
 fi
 
+# Both Linux builders provide every applicable optional extension.
+export PYTHONSTRICTEXTENSIONBUILD=1
 CMD="make"
 echo $CMD
 eval $CMD

@@ -7,3 +7,13 @@
 +      <AdditionalLibraryDirectories>$(opensslOutDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
 +      <AdditionalDependencies>libssl.lib;libcrypto.lib;ws2_32.lib;gdi32.lib;advapi32.lib;crypt32.lib;user32.lib;bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
      </Link>
+--- a/PCbuild/build.bat
++++ b/PCbuild/build.bat
+@@ -121,3 +121,5 @@
+-if "%IncludeExternals%"=="true" call "%dir%get_externals.bat"
+-
++if "%IncludeExternals%"=="true" (
++    call "%dir%get_externals.bat" --no-openssl || exit /b 1
++)
++
+ if /I "%target%"=="Clean" set clean=true

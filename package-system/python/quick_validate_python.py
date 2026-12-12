@@ -12,6 +12,7 @@ print("Python validation started")
 
 import sys
 import sysconfig
+from contextlib import closing
 
 try:
     import _decimal
@@ -53,6 +54,26 @@ if ssl.OPENSSL_VERSION.split()[:2] != ["OpenSSL", "4.1.1"]:
 
 if sqlite3.sqlite_version != "3.53.4":
     sys.exit(f"Failed: expected SQLite 3.53.4, got {sqlite3.sqlite_version}")
+
+# Exercise the library linked to _sqlite3 on each platform.
+with closing(sqlite3.connect(":memory:")) as db:
+    for module in ("fts4", "fts5", "geopoly"):
+        db.execute(f"CREATE VIRTUAL TABLE t_{module} USING {module}(name)")
+    db.execute("CREATE VIRTUAL TABLE spatial USING rtree(id, lo, hi)")
+    db.execute("SELECT * FROM dbstat LIMIT 1")
+    db.execute("SELECT * FROM sqlite_stmt LIMIT 1")
+    db.execute("SELECT * FROM bytecode('SELECT 1') LIMIT 1")
+    db.execute("SELECT sqlite_offset(name) FROM sqlite_schema")
+    db.execute("SELECT json('{}'), sqrt(4), percentile(42, 50), soundex('Python')")
+
+if sys.platform == "win32":
+    import zoneinfo
+    from importlib.util import cache_from_source
+    from pathlib import Path
+
+    zoneinfo.ZoneInfo("America/Denver")
+    if not Path(cache_from_source(zoneinfo.__file__, optimization="")).is_file():
+        sys.exit("Failed: missing precompiled Windows standard library")
 
 if zstd.zstd_version_info != (1, 6, 0):
     sys.exit(f"Failed: expected zstd 1.6.0, got {zstd.zstd_version}")

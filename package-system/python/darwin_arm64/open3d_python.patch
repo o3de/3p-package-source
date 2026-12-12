@@ -150,7 +150,20 @@ index 5112dd2..374e37c 100755
          ])
 
      result.extend([
-@@ -1031,7 +1071,7 @@ def buildRecipe(recipe, basedir, archList):
+@@ -368,6 +408,12 @@ def library_recipes():
+                             '-DSQLITE_ENABLE_FTS3_PARENTHESIS '
+                             '-DSQLITE_ENABLE_PERCENTILE '
+                             '-DSQLITE_ENABLE_RTREE '
++                            '-DSQLITE_ENABLE_GEOPOLY '
++                            '-DSQLITE_SOUNDEX '
++                            '-DSQLITE_ENABLE_DBSTAT_VTAB '
++                            '-DSQLITE_ENABLE_STMTVTAB '
++                            '-DSQLITE_ENABLE_BYTECODE_VTAB '
++                            '-DSQLITE_ENABLE_OFFSET_SQL_FUNC '
+                             '-DSQLITE_OMIT_AUTOINIT '
+                             '-DSQLITE_TCL=0 '
+                             ),
+@@ -1031,7 +1077,7 @@ def buildRecipe(recipe, basedir, archList):
                          DEPTARGET,
                          ' -arch '.join(archList),
                          shellQuote(basedir)[1:-1],),
@@ -159,7 +172,7 @@ index 5112dd2..374e37c 100755
                      DEPTARGET,
                      shellQuote(basedir)[1:-1],
                      ' -arch '.join(archList)),
-@@ -1079,7 +1106,22 @@ def buildLibraries():
+@@ -1079,7 +1112,22 @@ def buildLibraries():
      os.mkdir(universal)
      os.makedirs(os.path.join(universal, 'usr', 'local', 'lib'))
      os.makedirs(os.path.join(universal, 'usr', 'local', 'include'))
@@ -182,7 +195,7 @@ index 5112dd2..374e37c 100755
      for recipe in library_recipes():
          buildRecipe(recipe, universal, ARCHLIST)
  
-@@ -1134,4 +1176,14 @@ def buildPython():
+@@ -1134,4 +1182,14 @@ def buildPython():
 -    print("Building a universal python for %s architectures" % UNIVERSALARCHS)
 +    print("Building Python for %s architectures" % UNIVERSALARCHS)
 -
@@ -199,12 +212,12 @@ index 5112dd2..374e37c 100755
 +
      buildDir = os.path.join(WORKDIR, '_bld', 'python')
      rootDir = os.path.join(WORKDIR, '_root')
-@@ -1156,29 +1208,30 @@
+@@ -1156,29 +1214,30 @@
  
      print("Running configure...")
      print(" NOTE: --with-mimalloc=no pending resolution of weak linking issues")
 -    runCommand("%s -C --enable-framework --enable-universalsdk=/ "
-+    runCommand("%s -C --enable-framework --with-dsymutil "
++    runCommand("%s -C --enable-framework --with-dsymutil --enable-safety "
                 "--with-mimalloc=no "
                 "--with-system-libmpdec "
 -               "--with-universal-archs=%s "
@@ -238,7 +251,7 @@ index 5112dd2..374e37c 100755
          shellQuote(WORKDIR)[1:-1],
          shellQuote(WORKDIR)[1:-1]))
  
-@@ -1221,13 +1221,13 @@
+@@ -1221,13 +1227,13 @@
      print("Running " + make_cmd)
      runCommand(make_cmd)
 
@@ -254,7 +267,7 @@ index 5112dd2..374e37c 100755
          shellQuote(rootDir),
          runshared_for_make)
      print("Running " + make_cmd)
-@@ -1728,6 +1781,8 @@ def main():
+@@ -1728,6 +1787,8 @@ def main():
      # Now build python itself
      buildPython()
 

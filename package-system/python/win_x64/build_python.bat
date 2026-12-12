@@ -57,30 +57,14 @@ cd /d "%python_src%" || exit /b 1
 
 rem Keep PCbuild from embedding the parent repository's Git revision in Python.
 set "GIT_CEILING_DIRECTORIES=%TEMP_FOLDER%"
-git apply --ignore-whitespace "%ScriptDir%openssl.patch" || exit /b 1
+git apply --ignore-whitespace "%ScriptDir%openssl.patch" "%ScriptDir%sqlite.patch" || exit /b 1
 set "opensslOutDir=%openssl_root%\"
 set "SkipCopySSLDLL=true"
 
-echo Getting python
-
-call .\PCBuild\find_python.bat
-
-set PythonForBuild=%PYTHON%
-
-echo Getting external libraries
-call .\PCBuild\get_externals.bat --no-llvm --no-openssl || exit /b 1
-
-msbuild.exe "%python_src%\PCbuild\pcbuild.proj" /t:Build /m /nologo /v:m /p:Configuration=Debug /p:Platform=x64 /p:IncludeExternals=true /p:IncludeSSL=true /p:IncludeTkinter=true /p:PlatformToolset=v143
-if %ERRORLEVEL% NEQ 0 (
-  echo Failed to build debug python
-  exit /B 1
-)
-echo building release...
-msbuild.exe "%python_src%\PCbuild\pcbuild.proj" /t:Build /m /nologo /v:m /p:Configuration=Release /p:Platform=x64 /p:IncludeExternals=true /p:IncludeSSL=true /p:IncludeTkinter=true /p:PlatformToolset=v143
-if %ERRORLEVEL% NEQ 0 (
-  echo Failed to build release python
-  exit /B 1
-)
+echo building debug...
+call .\PCbuild\build.bat -p x64 -d "/p:PlatformToolset=v143" || exit /b 1
+echo building release with profile-guided optimization...
+call .\PCbuild\build.bat -p x64 --pgo "/p:PlatformToolset=v143" || exit /b 1
 
 echo creating the installation image...
 rem We'll actually use the real python dist builder to do this:
@@ -102,6 +86,15 @@ if %ERRORLEVEL% NEQ 0 (
   echo Failed to ensure pip is present.
   exit /B 1
 )
+rem Keep IANA time zone data available to embedded interpreters and virtual environments.
+"%TARGET_INSTALL_ROOT%\python.exe" -I -m pip --isolated install --disable-pip-version-check ^
+    --no-deps --no-compile --only-binary=:all: --require-hashes ^
+    --target "%TARGET_INSTALL_ROOT%\Lib" -r "%ScriptDir%requirements.txt" || exit /b 1
+
+rem Precompile the default bytecode only. PC\layout --precompile also ships -O and -OO copies.
+"%TARGET_INSTALL_ROOT%\python.exe" -I -m compileall -q -f --invalidation-mode checked-hash ^
+    -s "%TARGET_INSTALL_ROOT%" "%TARGET_INSTALL_ROOT%\Lib" || exit /b 1
+
 echo copying licenses and debug symbols...
 copy "%python_src%\externals\zstd-1.6.0\LICENSE" "%TARGET_INSTALL_ROOT%\LICENSE.ZSTD" || exit /b 1
 copy "%openssl_root%\LICENSE.txt" "%TARGET_INSTALL_ROOT%\LICENSE.OPENSSL" || exit /b 1
