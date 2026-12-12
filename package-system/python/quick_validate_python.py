@@ -14,7 +14,9 @@ import sys
 import sysconfig
 
 try:
+    import _decimal
     import ctypes
+    import decimal
     import tkinter
     import ssl
     import sqlite3
@@ -37,6 +39,9 @@ if sys.version_info[:3] != (3, 15, 3):
 if sysconfig.get_config_var("Py_GIL_DISABLED"):
     print("Failed: O3DE requires the standard GIL-enabled CPython build")
     sys.exit(1)
+
+if decimal.Decimal is not _decimal.Decimal:
+    sys.exit("Failed: decimal is not using the native _decimal extension")
 
 # Exercise libffi's callback trampoline as well as loading _ctypes.
 callback = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int)(lambda value: value + 1)

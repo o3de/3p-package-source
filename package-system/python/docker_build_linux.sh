@@ -131,6 +131,7 @@ export LIBZSTD_LIBS="$ZSTD_LIB_PATH/lib/libzstd.a -pthread"
 ./configure --prefix=${BUILD_FOLDER}/python\
  --enable-optimizations\
  --with-ensurepip=install\
+ --without-system-libmpdec\
  --enable-shared LDFLAGS='-Wl,-rpath=\$$ORIGIN:\$$ORIGIN/../lib:\$$ORIGIN/../.. -L../ffi_lib/lib -L../zstd_lib/lib'\
  CPPFLAGS='-I../ffi_lib/include -I../zstd_lib/include' CFLAGS='-g -I../ffi_lib/include -I../zstd_lib/include'
 if [ $? -ne 0 ]
@@ -164,6 +165,8 @@ echo "Preparing additional python files"
 # Include notices for Python and its statically linked dependencies.
 cp "$SRC_PATH/LICENSE" "$BUILD_FOLDER/python/LICENSE" || exit 1
 cp "$LIBFFI_SRC_PATH/LICENSE" "$BUILD_FOLDER/python/LICENSE.LIBFFI" || exit 1
+# CPython's bundled libmpdec carries its license in the header's first comment.
+sed '/^ \*\//q' "$SRC_PATH/Modules/_decimal/libmpdec/mpdecimal.h" > "$BUILD_FOLDER/python/LICENSE.LIBMPDEC" || exit 1
 cp "$OPENSSL_BASE/LICENSE.txt" "$BUILD_FOLDER/python/LICENSE.OPENSSL" || exit 1
 cp "$ZSTD_SRC_PATH/LICENSE" "$BUILD_FOLDER/python/LICENSE.ZSTD" || exit 1
 
