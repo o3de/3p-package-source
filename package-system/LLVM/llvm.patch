@@ -1,0 +1,348 @@
+--- a/llvm/CMakeLists.txt
++++ b/llvm/CMakeLists.txt
+@@ -78,6 +78,11 @@
+   VERSION ${LLVM_VERSION_MAJOR}.${LLVM_VERSION_MINOR}.${LLVM_VERSION_PATCH}
+   LANGUAGES C CXX ASM)
+
++# Keep the Windows SDKs separate because their CRTs differ and filenames overlap.
++if(WIN32)
++  string(APPEND CMAKE_INSTALL_PREFIX "/${CMAKE_BUILD_TYPE}")
++endif()
++
+ if (NOT DEFINED CMAKE_INSTALL_LIBDIR AND DEFINED LLVM_LIBDIR_SUFFIX)
+   # Must go before `include(GNUInstallDirs)`.
+   set(CMAKE_INSTALL_LIBDIR "lib${LLVM_LIBDIR_SUFFIX}")
+@@ -717,6 +722,8 @@
+   ${LLVM_ENABLE_Z3_SOLVER_DEFAULT}
+ )
+
++add_subdirectory(dependencies)
++
+ if (LLVM_ENABLE_Z3_SOLVER)
+   find_package(Z3 4.8.9)
+
+@@ -1407,6 +1414,9 @@
+   umbrella_lit_testsuite_begin(check-all)
+ endif()
+
++# Scope the SDK install policy to this build. Consumers also use AddLLVM and AddClang.
++set(LLVM_INSTALL_SHARED_SDK "${LLVM_LINK_LLVM_DYLIB}")
++
+ # Put this before tblgen. Else we have a circular dependence.
+ add_subdirectory(lib/Demangle)
+ add_subdirectory(lib/Support)
+@@ -1579,12 +1589,52 @@
+     list(REMOVE_DUPLICATES LLVM_LIBS)
+     foreach(lib ${LLVM_LIBS})
+       add_dependencies(llvm-libraries ${lib})
+-      if (NOT LLVM_ENABLE_IDE)
++      if(TARGET install-${lib})
+         add_dependencies(install-llvm-libraries install-${lib})
+         add_dependencies(install-llvm-libraries-stripped install-${lib}-stripped)
+       endif()
+     endforeach()
+   endif()
++endif()
++
++# Install separate debug information with the corresponding SDK components.
++option(LLVM_INSTALL_DEBUGINFO "Install debug files for exported binaries" OFF)
++if(LLVM_INSTALL_DEBUGINFO)
++  foreach(project IN ITEMS LLVM CLANG LLD)
++    get_property(targets GLOBAL PROPERTY ${project}_EXPORTS)
++    foreach(target IN LISTS targets)
++      get_target_property(type ${target} TYPE)
++      if(NOT type MATCHES "^(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)$")
++        continue()
++      endif()
++
++      if(MSVC)
++        install(FILES "$<TARGET_PDB_FILE:${target}>"
++                DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT ${target})
++      elseif(APPLE)
++        # dsymutil writes into the target's build directory by default.
++        get_target_property(dsym_dir ${target} BINARY_DIR)
++        if(LLVM_EXTERNALIZE_DEBUGINFO_OUTPUT_DIR)
++          set(dsym_dir "${LLVM_EXTERNALIZE_DEBUGINFO_OUTPUT_DIR}")
++        endif()
++        install(DIRECTORY "${dsym_dir}/$<TARGET_FILE_NAME:${target}>.dSYM"
++                DESTINATION symbols COMPONENT ${target})
++        if(type STREQUAL "SHARED_LIBRARY" AND NOT LLVM_EXTERNALIZE_DEBUGINFO_SKIP_STRIP)
++          set(dylib "\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib${LLVM_LIBDIR_SUFFIX}/$<TARGET_FILE_NAME:${target}>")
++          install(CODE "execute_process(COMMAND \"${CMAKE_STRIP}\" -S -x \"${dylib}\" COMMAND_ERROR_IS_FATAL ANY)"
++                  COMPONENT ${target})
++        endif()
++      else()
++        if(type STREQUAL "EXECUTABLE")
++          set(destination "${CMAKE_INSTALL_BINDIR}")
++        else()
++          set(destination "lib${LLVM_LIBDIR_SUFFIX}")
++        endif()
++        install(FILES "$<TARGET_FILE:${target}>.debug"
++                DESTINATION "${destination}" COMPONENT ${target})
++      endif()
++    endforeach()
++  endforeach()
+ endif()
+
+ # This must be at the end of the LLVM root CMakeLists file because it must run
+--- a/clang/cmake/modules/AddClang.cmake
++++ b/clang/cmake/modules/AddClang.cmake
+@@ -129,7 +129,11 @@
+     if(TARGET ${lib})
+       target_link_libraries(${lib} INTERFACE ${LLVM_COMMON_LIBS})
+
+-      if (NOT LLVM_INSTALL_TOOLCHAIN_ONLY OR ARG_INSTALL_WITH_TOOLCHAIN)
++      # clang-tidy and its query and include-cleaner dependencies are outside clang-cpp.
++      if(LLVM_INSTALL_SHARED_SDK AND CLANG_LINK_CLANG_DYLIB AND NOT ARG_SHARED
++          AND NOT lib MATCHES "^clang(Tidy|Query$|IncludeCleaner$)")
++        set_property(GLOBAL APPEND PROPERTY CLANG_STATIC_ARCHIVES ${lib})
++      elseif(NOT LLVM_INSTALL_TOOLCHAIN_ONLY OR ARG_INSTALL_WITH_TOOLCHAIN)
+         get_target_export_arg(${name} Clang export_to_clangtargets UMBRELLA clang-libraries)
+         install(TARGETS ${lib}
+           COMPONENT ${lib}
+@@ -183,6 +187,7 @@
+       get_target_export_arg(${name} Clang export_to_clangtargets)
+       install(TARGETS ${name}
+         ${export_to_clangtargets}
++        ARCHIVE DESTINATION "lib${LLVM_LIBDIR_SUFFIX}" COMPONENT ${name}
+         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+         COMPONENT ${name})
+
+--- a/clang-tools-extra/clang-tidy/tool/CMakeLists.txt
++++ b/clang-tools-extra/clang-tidy/tool/CMakeLists.txt
+@@ -30,6 +30,15 @@
+   clangTooling
+   clangToolingCore
+   )
++
++# Keep exports local to clang-tidy. Exporting clang.exe exceeds MSVC's limit.
++option(CLANG_TIDY_EXPORT_SYMBOLS_FOR_PLUGINS "Export clang-tidy symbols for plugins" OFF)
++if(MSVC AND CLANG_TIDY_EXPORT_SYMBOLS_FOR_PLUGINS)
++  set(LLVM_EXPORT_SYMBOLS_FOR_PLUGINS ON)
++  set(CLANG_PLUGIN_SUPPORT ON)
++  # add_clang_tool installs the import library before the export list is generated.
++  set(CMAKE_ENABLE_EXPORTS ON)
++endif()
+
+ # Support plugins.
+ if(CLANG_PLUGIN_SUPPORT)
+--- a/llvm/lib/Support/CMakeLists.txt
++++ b/llvm/lib/Support/CMakeLists.txt
+@@ -97,7 +97,8 @@
+
+ # Link Z3 if the user wants to build it.
+ if(LLVM_WITH_Z3)
+-  set(system_libs ${system_libs} ${Z3_LIBRARIES})
++  list(APPEND imported_libs ${Z3_LIBRARIES})
++  get_target_property(z3_library LLVMZ3 ARCHIVE_OUTPUT_NAME)
+ endif()
+
+ # Override the C runtime allocator on Windows and embed it into LLVM tools & libraries
+@@ -332,11 +333,14 @@
+   [["llvm/Support/pch.h"]]
+
+   LINK_LIBS
+-  ${system_libs} ${imported_libs} ${delayload_flags}
++  ${system_libs} ${delayload_flags}
+
+   LINK_COMPONENTS
+   Demangle
+   )
++
++# Keep dependency headers, defines and symbols out of plugin exports.
++target_link_libraries(LLVMSupport PRIVATE ${imported_libs})
+
+ # Link ICU library if it is an external library.
+ if(ICU_FOUND AND NOT HAVE_WINDOWS_ICU)
+@@ -346,11 +350,14 @@
+   )
+ endif()
+
+-set(llvm_system_libs ${system_libs})
++set(llvm_system_libs ${system_libs} ${z3_library})
+
+ # This block is only needed for llvm-config. When we deprecate llvm-config and
+ # move to using CMake export, this block can be removed.
+-if(LLVM_ENABLE_ZLIB)
++if(TARGET LLVMZlib)
++  get_target_property(zlib_library LLVMZlib ARCHIVE_OUTPUT_NAME)
++  list(APPEND llvm_system_libs ${zlib_library})
++elseif(LLVM_ENABLE_ZLIB)
+   # CMAKE_BUILD_TYPE is only meaningful to single-configuration generators.
+   if(CMAKE_BUILD_TYPE)
+     string(TOUPPER ${CMAKE_BUILD_TYPE} build_type)
+@@ -363,7 +370,10 @@
+   set(llvm_system_libs ${llvm_system_libs} "${zlib_library}")
+ endif()
+
+-if(LLVM_ENABLE_ZSTD)
++if(TARGET LLVMZstd)
++  get_target_property(zstd_library LLVMZstd ARCHIVE_OUTPUT_NAME)
++  list(APPEND llvm_system_libs ${zstd_library})
++elseif(LLVM_ENABLE_ZSTD)
+   # CMAKE_BUILD_TYPE is only meaningful to single-configuration generators.
+   if(CMAKE_BUILD_TYPE)
+     string(TOUPPER ${CMAKE_BUILD_TYPE} build_type)
+--- a/llvm/lib/WindowsManifest/CMakeLists.txt
++++ b/llvm/lib/WindowsManifest/CMakeLists.txt
+@@ -24,7 +24,13 @@
+
+ # This block is only needed for llvm-config. When we deprecate llvm-config and
+ # move to using CMake export, this block can be removed.
+-if(LLVM_ENABLE_LIBXML2)
++if(TARGET LLVMXml2)
++  get_target_property(libxml2_library LLVMXml2 ARCHIVE_OUTPUT_NAME)
++  set_property(TARGET LLVMWindowsManifest PROPERTY LLVM_SYSTEM_LIBS ${libxml2_library})
++  if(WIN32)
++    set_property(TARGET LLVMWindowsManifest APPEND PROPERTY LLVM_SYSTEM_LIBS bcrypt)
++  endif()
++elseif(LLVM_ENABLE_LIBXML2)
+   # CMAKE_BUILD_TYPE is only meaningful to single-configuration generators.
+   if(CMAKE_BUILD_TYPE)
+     string(TOUPPER ${CMAKE_BUILD_TYPE} build_type)
+--- a/llvm/cmake/modules/LLVMConfig.cmake.in
++++ b/llvm/cmake/modules/LLVMConfig.cmake.in
+@@ -68,24 +68,15 @@
+ endif()
+
+ set(LLVM_ENABLE_THREADS @LLVM_ENABLE_THREADS@)
++find_package(Threads REQUIRED)
+
+ set(LLVM_ENABLE_UNWIND_TABLES @LLVM_ENABLE_UNWIND_TABLES@)
+
+ set(LLVM_ENABLE_ZLIB @LLVM_ENABLE_ZLIB@)
+-if(LLVM_ENABLE_ZLIB)
+-  set(ZLIB_ROOT @ZLIB_ROOT@)
+-  find_package(ZLIB)
+-endif()
+
+ set(LLVM_ENABLE_ZSTD @LLVM_ENABLE_ZSTD@)
+-if(LLVM_ENABLE_ZSTD)
+-  find_package(zstd)
+-endif()
+
+ set(LLVM_ENABLE_LIBXML2 @LLVM_ENABLE_LIBXML2@)
+-if(LLVM_ENABLE_LIBXML2)
+-  find_package(LibXml2)
+-endif()
+
+ set(LLVM_ENABLE_CURL @LLVM_ENABLE_CURL@)
+ if(LLVM_ENABLE_CURL)
+@@ -155,6 +146,9 @@
+ if(NOT TARGET LLVMSupport AND NOT LLVM_OMIT_EXPORTS_FROM_CONFIG)
+   @LLVM_CONFIG_INCLUDE_EXPORTS@
+   @llvm_config_include_buildtree_only_exports@
++  foreach(component IN ITEMS @LLVM_DYLIB_LIBS@)
++    add_library(${component} ALIAS LLVM)
++  endforeach()
+ endif()
+
+ # By creating the following targets here, subprojects that depend on
+--- a/clang/CMakeLists.txt
++++ b/clang/CMakeLists.txt
+@@ -184,7 +184,7 @@
+   if(NOT LLVM_USE_SANITIZER MATCHES "Memory.*")
+     set (LIBXML2_FOUND 0)
+     find_package(LibXml2 2.5.3 QUIET)
+-    if (LIBXML2_FOUND)
++    if (LibXml2_FOUND)
+       set(CLANG_HAVE_LIBXML 1)
+     endif()
+   endif()
+--- a/clang/cmake/modules/CMakeLists.txt
++++ b/clang/cmake/modules/CMakeLists.txt
+@@ -60,6 +60,12 @@
+ extend_path(CLANG_CONFIG_CMAKE_DIR "\${CLANG_INSTALL_PREFIX}" "${CLANG_INSTALL_PACKAGE_DIR}")
+ extend_path(CLANG_CONFIG_LLVM_CMAKE_DIR "\${CLANG_INSTALL_PREFIX}" "${LLVM_INSTALL_PACKAGE_DIR}")
+ get_config_exports_includes(Clang CLANG_CONFIG_INCLUDE_EXPORTS)
++if(LLVM_INSTALL_SHARED_SDK AND CLANG_LINK_CLANG_DYLIB)
++  get_property(archives GLOBAL PROPERTY CLANG_STATIC_ARCHIVES)
++  get_property(CLANG_DYLIB_LIBS GLOBAL PROPERTY CLANG_DYLIB_LIBS)
++  list(REMOVE_ITEM CLANG_EXPORTS ${archives})
++  list(APPEND CLANG_EXPORTS ${CLANG_DYLIB_LIBS})
++endif()
+ extend_path(base_includedir "\${CLANG_INSTALL_PREFIX}" "${CMAKE_INSTALL_INCLUDEDIR}")
+ set(CLANG_CONFIG_INCLUDE_DIRS
+   "${base_includedir}"
+--- a/clang/cmake/modules/ClangConfig.cmake.in
++++ b/clang/cmake/modules/ClangConfig.cmake.in
+@@ -16,6 +16,11 @@
+ # LLVM_OMIT_EXPORTS_FROM_CONFIG flag is set.
+ if(NOT LLVM_OMIT_EXPORTS_FROM_CONFIG)
+   @CLANG_CONFIG_INCLUDE_EXPORTS@
++  foreach(component IN ITEMS @CLANG_DYLIB_LIBS@)
++    if(NOT TARGET ${component})
++      add_library(${component} ALIAS clang-cpp)
++    endif()
++  endforeach()
+ endif()
+
+ # By creating clang-tablegen-targets here, subprojects that depend on Clang's
+--- a/clang/tools/clang-shlib/CMakeLists.txt
++++ b/clang/tools/clang-shlib/CMakeLists.txt
+@@ -4,6 +4,7 @@
+ endif()
+
+ get_property(clang_libs GLOBAL PROPERTY CLANG_STATIC_LIBS)
++set_property(GLOBAL PROPERTY CLANG_DYLIB_LIBS "${clang_libs}")
+
+ foreach (lib ${clang_libs})
+   if(XCODE)
+--- a/llvm/cmake/modules/AddLLVM.cmake
++++ b/llvm/cmake/modules/AddLLVM.cmake
+@@ -1051,7 +1051,10 @@
+   elseif(ARG_BUILDTREE_ONLY)
+     set_property(GLOBAL APPEND PROPERTY LLVM_EXPORTS_BUILDTREE_ONLY ${name})
+   else()
+-    if (NOT LLVM_INSTALL_TOOLCHAIN_ONLY OR ARG_INSTALL_WITH_TOOLCHAIN)
++    get_target_property(lib_type ${name} TYPE)
++    if(LLVM_INSTALL_SHARED_SDK AND lib_type STREQUAL "STATIC_LIBRARY")
++      set_property(GLOBAL APPEND PROPERTY LLVM_STATIC_ARCHIVES ${name})
++    elseif(NOT LLVM_INSTALL_TOOLCHAIN_ONLY OR ARG_INSTALL_WITH_TOOLCHAIN)
+       if(in_llvm_libs)
+         set(umbrella UMBRELLA llvm-libraries)
+       else()
+@@ -2587,7 +2590,12 @@
+       if(NOT CMAKE_STRIP)
+         set(CMAKE_STRIP xcrun strip)
+       endif()
+-      set(strip_command COMMAND ${CMAKE_STRIP} -S -x $<TARGET_FILE:${name}>)
++      # Ninja can repeat the dylib symlink rule (and dsymutil) without relinking.
++      # Preserve the debug map in the build tree and strip the installed copy.
++      get_target_property(type ${name} TYPE)
++      if(NOT LLVM_INSTALL_DEBUGINFO OR NOT type STREQUAL "SHARED_LIBRARY")
++        set(strip_command COMMAND ${CMAKE_STRIP} -S -x $<TARGET_FILE:${name}>)
++      endif()
+     else()
+       set(strip_command COMMAND ${CMAKE_STRIP} -g -x $<TARGET_FILE:${name}>)
+     endif()
+--- a/llvm/cmake/modules/CMakeLists.txt
++++ b/llvm/cmake/modules/CMakeLists.txt
+@@ -151,6 +151,12 @@
+ endif()
+
+ get_config_exports_includes(LLVM LLVM_CONFIG_INCLUDE_EXPORTS)
++if(LLVM_INSTALL_SHARED_SDK)
++  get_property(archives GLOBAL PROPERTY LLVM_STATIC_ARCHIVES)
++  get_property(LLVM_DYLIB_LIBS GLOBAL PROPERTY LLVM_DYLIB_LIBS)
++  list(REMOVE_ITEM LLVM_AVAILABLE_LIBS ${archives})
++  list(APPEND LLVM_AVAILABLE_LIBS ${LLVM_DYLIB_LIBS})
++endif()
+ set(LLVM_CONFIG_EXPORTS "${LLVM_EXPORTS}")
+ configure_file(
+   LLVMConfig.cmake.in
+--- a/llvm/tools/llvm-shlib/CMakeLists.txt
++++ b/llvm/tools/llvm-shlib/CMakeLists.txt
+@@ -51,8 +51,11 @@
+   endif()
+
+   list(REMOVE_DUPLICATES LIB_NAMES)
++  set_property(GLOBAL PROPERTY LLVM_DYLIB_LIBS "${LIB_NAMES}")
+   if("${CMAKE_SYSTEM_NAME}" STREQUAL "Darwin")
+-    set(LIB_NAMES -Wl,-all_load ${LIB_NAMES})
++    # Load every LLVM component, but let the linker select objects from private dependencies.
++    list(JOIN LIB_NAMES "," whole_archive)
++    set_property(TARGET LLVM PROPERTY LINK_LIBRARY_OVERRIDE "WHOLE_ARCHIVE,${whole_archive}")
+   else()
+     if("${CMAKE_CFG_INTDIR}" STREQUAL ".")
+       configure_file(
