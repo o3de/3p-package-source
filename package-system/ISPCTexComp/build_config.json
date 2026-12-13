@@ -1,30 +1,39 @@
 {
-    "git_url": "https://github.com/GameTechDev/ISPCTextureCompressor.git",
-    "git_tag": "master",
-    "git_commit": "36b80aac50ea401a9adde44d86712c2241b2acfd",
+    "src_package_url": "https://github.com/EnterTheArcane/ispc-texture-compressor/archive/81961fc6496dae85581fda0c509273c211300842.tar.gz",
+    "src_package_sha1": "f65e314dd273fed9cdcaa6b66fafe2d8b8d970fa",
+    "src_package_strip_top_level": true,
     "package_name": "ISPCTexComp",
-    "package_version": "36b80aa-rev2",
-    "package_url": "https://github.com/GameTechDev/ISPCTextureCompressor",
+    "package_version": "81961fc-rev1",
+    "package_url": "https://github.com/EnterTheArcane/ispc-texture-compressor",
     "package_license": "MIT",
-    "package_license_file": "license.txt",
+    "package_license_file": "LICENSE.txt",
     "cmake_find_source": "FindISPCTexComp.cmake",
     "cmake_find_target": "FindISPCTexComp.cmake",
-    "patch_file": "ISPCTexComp_36b80aa.patch",
+    "cmake_generate_args_common": [
+        "-G", "\"Ninja Multi-Config\"",
+        "-DBUILD_SHARED_LIBS=OFF",
+        "-DCMAKE_DEBUG_POSTFIX=d",
+        "-DCMAKE_INSTALL_LIBDIR=lib"
+    ],
+    "build_configs": ["Debug", "Release"],
     "Platforms": {
         "Windows": {
+            "Windows": {
+                "cmake_generate_args": []
+            }
         },
         "Darwin": {
+            "Mac-arm64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64"
+                ]
+            }
         },
         "Linux": {
             "Linux": {
-                "custom_build_cmd": [
-                    "./build_linux.sh"
-                ],
-                "custom_install_cmd": [
-                    "./install_linux.sh"
-                ]
+                "cmake_generate_args": []
             },
-	       "Linux-aarch64": "@Linux"
+            "Linux-aarch64": "@Linux"
         }
     }
 }
