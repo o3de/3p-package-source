@@ -4,6 +4,7 @@
     "comment3" : "build_from_folder is package name --> folder containing built image of package",
     "comment4" : "Note:  Build from source occurs before build_from_folder",
     "build_from_source": {
+        "LLVM-23.1.7-rev1-mac-a64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/LLVM --platform-name mac-a64 --clean",
         "oneTBB-2023.2.0-rev1-mac-a64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/oneTBB --platform-name mac-a64 --clean",
         "oneTBB-2023.2.0-rev1-ios-a64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/oneTBB --platform-name ios-a64 --clean",
         "oneTBB-2023.2.0-rev1-ios-simulator-a64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/oneTBB --platform-name ios-simulator-a64 --clean",
@@ -30,6 +31,7 @@
         "zlib-1.3.1-rev3-mac-arm64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/zlib --platform-name Mac-arm64 --clean"
     },
     "build_from_folder": {
+        "LLVM-23.1.7-rev1-mac-a64": "package-system/LLVM/temp/LLVM-mac-a64",
         "oneTBB-2023.2.0-rev1-mac-a64": "package-system/oneTBB/temp/oneTBB-mac-a64",
         "oneTBB-2023.2.0-rev1-ios-a64": "package-system/oneTBB/temp/oneTBB-ios-a64",
         "oneTBB-2023.2.0-rev1-ios-simulator-a64": "package-system/oneTBB/temp/oneTBB-ios-simulator-a64",

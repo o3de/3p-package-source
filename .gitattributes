@@ -1,4 +1,5 @@
 package-system/Crashpad/add_o3de_handler_extensions.patch eol=lf
+package-system/LLVM/llvm.patch eol=lf
 package-system/OpenImageIO/package.patch eol=lf
 package-system/oneTBB/package.patch eol=lf
 package-system/PySide6/PySide6.patch eol=lf
