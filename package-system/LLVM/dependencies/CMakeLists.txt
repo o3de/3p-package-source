@@ -8,6 +8,7 @@
 cmake_minimum_required(VERSION 3.26)
 
 include(FetchContent)
+find_package(Git REQUIRED)
 find_package(Threads REQUIRED)
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
@@ -49,6 +50,7 @@ set(Z3_INCLUDE_GIT_DESCRIBE OFF)
 FetchContent_Declare(Z3
     URL https://github.com/Z3Prover/z3/releases/download/z3-5.5.0/z3-5.5.0-source.tar.gz
     URL_HASH SHA256=ae601820dab340a831df42f7d2f74ff13a523a2616dcec98002b0fb66db2c83d
+    PATCH_COMMAND "${GIT_EXECUTABLE}" apply --no-index --ignore-whitespace "${CMAKE_CURRENT_SOURCE_DIR}/z3-diagnostics.patch"
     OVERRIDE_FIND_PACKAGE
 )
 

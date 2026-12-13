@@ -14,6 +14,10 @@
         [
             "dependencies/CMakeLists.txt",
             "llvm/dependencies/CMakeLists.txt"
+        ],
+        [
+            "dependencies/z3-diagnostics.patch",
+            "llvm/dependencies/z3-diagnostics.patch"
         ]
     ],
     "cmake_src_subfolder": "llvm",
