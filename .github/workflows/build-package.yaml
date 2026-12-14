@@ -78,7 +78,7 @@ jobs:
               fi
 
               # Determine the OS runner based on the package name
-              if [[ $PACKAGE =~ "linux-aarch64" ]]; then
+              if [[ $PLATFORM == "linux-aarch64" || $PACKAGE =~ "linux-aarch64" ]]; then
                 PACKAGE_OS="ubuntu-22.04-arm"
                 echo "OS Image selected for $PACKAGE: $PACKAGE_OS"
               elif [[ $PLATFORM =~ "linux" ]]; then
@@ -225,69 +225,50 @@ jobs:
     - name: Update cmake/ninja
       uses: lukka/get-cmake@latest
 
-    - name: Install ATL for VS 2019
-      if: ${{ contains(matrix.package, 'DirectXShaderCompilerDxc') && runner.os == 'Windows' }} 
-      shell: cmd
-      run: |
-        REM Install the ATL library for the VS2019 toolset
-        REM The windows-2022 runner does have the VS2019 toolset, but without the ATL library. DXC however needs the ATL library to build
-        REM This is a workaround for for installing ATL taken from https://github.com/actions/runner-images/issues/12486
-        echo "Installing ATL library for VS2019"
-        "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "C:\Program Files\Microsoft Visual Studio\2022\Enterprise" --add Microsoft.VisualStudio.Component.VC.14.29.16.11.x86.x64 --add Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL --add Microsoft.VisualStudio.Component.VC.14.29.16.11.CLI.Support --quiet --norestart
+    - name: Setup Emscripten
+      if: runner.os == 'Linux'
+      uses: emscripten-core/setup-emsdk@v16
+      with:
+        version: "7.0.1"
 
-    - name: Update msbuild path
-      if: ${{ !contains(matrix.package, 'qt-6') && !contains(matrix.package, 'pyside6') && runner.os == 'Windows' }} 
+    - name: Setup MSVC
+      if: runner.os == 'Windows'
       uses: ilammy/msvc-dev-cmd@v1.13.0
       with:
-        toolset: 14.29
-    - name: Install nasm on macos
-      if: runner.os == 'macOS'
-      run: |
-        brew install nasm patchelf
+        toolset: "14.44"
 
-    - name: Setup NDK
-      env:
-        ANDROID_NDK_VERSION: 25.1.8937393
+    - name: Install NASM
       if: runner.os == 'Windows'
       run: |
-        $sdkPath = if ($env:ANDROID_HOME) {
-              $env:ANDROID_HOME
-          } else {
-              "$env:LOCALAPPDATA\Android\Sdk"
-          }
-          
-        # Remove versioned NDK directories
-        if (Test-Path "$sdkPath\ndk") {
-            Get-ChildItem "$sdkPath\ndk" -Directory |
-            Where-Object { $_.Name -match '^\d' } |
-            ForEach-Object {
-                Remove-Item $_.FullName -Recurse -Force
-                Write-Host "Removed NDK version: $($_.Name)" -ForegroundColor Green
-            }
-        }
+        choco install nasm --no-progress -y
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $nasmDir = (Get-Item -LiteralPath 'HKCU:\Software\nasm').GetValue('')
+        (Get-Item -LiteralPath (Join-Path $nasmDir 'nasm.exe')).DirectoryName >> $env:GITHUB_PATH
 
-        # Install NDK version based on ANDROID_NDK_VERSION
-        if ($env:ANDROID_NDK_VERSION) {
-          $sdkmanager = "$sdkPath\cmdline-tools\latest\bin\sdkmanager.bat"
-          if (-not (Test-Path $sdkmanager)) {
-              $sdkmanager = "$sdkPath\tools\bin\sdkmanager.bat"
-          }
-          if (Test-Path $sdkmanager) {
-              Write-Host "Installing NDK version $env:ANDROID_NDK_VERSION..." -ForegroundColor Yellow
-              & $sdkmanager --install "ndk;$env:ANDROID_NDK_VERSION" --channel=0
-          } else {
-              Write-Host "sdkmanager not found. Cannot install NDK." -ForegroundColor Red
-              exit 1
-          }
-        }
+    - name: Install NASM
+      if: runner.os == 'macOS'
+      run: brew install --force-bottle nasm
 
-        # Set NDK folder path in the env vars
-        $ndkRoot = "$sdkPath\ndk\$env:ANDROID_NDK_VERSION"
-        echo ANDROID_NDK=$ndkRoot >> $env:GITHUB_ENV
-        echo ANDROID_NDK_HOME=$ndkRoot >> $env:GITHUB_ENV
-        echo ANDROID_NDK_ROOT=$ndkRoot >> $env:GITHUB_ENV
+    - name: Setup NDK
+      if: runner.os == 'Linux' && runner.arch == 'X64'
+      env:
+        ANDROID_NDK_VERSION: 30.0.16248370
+      run: |
+        ndk_major="${ANDROID_NDK_VERSION%%.*}"
+        toolchain=$(printf '%s\n' "$ANDROID_HOME"/ndk/"$ndk_major".*/build/cmake/android.toolchain.cmake | sort -V | tail -n 1)
+        if [[ ! -f "$toolchain" ]]; then
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install "ndk;$ANDROID_NDK_VERSION"
+          toolchain="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake"
+        fi
+        ndk_root="${toolchain%/build/cmake/android.toolchain.cmake}"
+        echo "Using Android NDK ${ndk_root##*/}"
+        {
+          echo "ANDROID_NDK=$ndk_root"
+          echo "ANDROID_NDK_HOME=$ndk_root"
+          echo "ANDROID_NDK_ROOT=$ndk_root"
+        } >> "$GITHUB_ENV"
 
-    - name: Install clang/gcc
+    - name: Install Clang/GCC
       if: runner.os == 'Linux'
       env:
         CLANG_VER: 18
