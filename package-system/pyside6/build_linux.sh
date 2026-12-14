@@ -18,11 +18,13 @@ echo
 
 case "$(uname -m)" in
     x86_64)
-        PACKAGE_SUFFIX=linux
+        PYTHON_PACKAGE_SUFFIX=linux-x64
+        QT_PACKAGE_SUFFIX=linux
         LIBCLANG_PACKAGE=libclang-release_20.1.3-based-linux-Ubuntu22.04-gcc11.4-x86_64
         ;;
     aarch64)
-        PACKAGE_SUFFIX=linux-aarch64
+        PYTHON_PACKAGE_SUFFIX=linux-a64
+        QT_PACKAGE_SUFFIX=linux-aarch64
         LIBCLANG_PACKAGE=libclang-release_20.1.3-based-linux-Debian-11.6-gcc10.2-arm64
         ;;
     *)
@@ -31,7 +33,7 @@ case "$(uname -m)" in
         ;;
 esac
 
-LOCAL_PYTHON_ROOT=$TEMP_FOLDER/python-3.15.2-rev1-$PACKAGE_SUFFIX/python
+LOCAL_PYTHON_ROOT=$TEMP_FOLDER/python-3.15.3-rev1-$PYTHON_PACKAGE_SUFFIX/python
 
 cd "$TEMP_FOLDER"
 "$LOCAL_PYTHON_ROOT/bin/python3" -m venv --symlinks testenv
@@ -53,7 +55,7 @@ export CXX="$LLVM_INSTALL_DIR/bin/clang++"
 
 cd $TEMP_FOLDER/src
 $TEMP_FOLDER/testenv/bin/python3 setup.py install \
-    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev1-$PACKAGE_SUFFIX/qt/bin/qtpaths6 \
+    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev4-$QT_PACKAGE_SUFFIX/qt/bin/qtpaths6 \
     --ignore-git \
     --parallel=8 \
     --build-type=all \

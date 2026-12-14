@@ -45,7 +45,9 @@ echo "cd src"
 
 echo Setup Python Virtual ENV
 
-set LOCAL_PYTHON_BIN=%TEMP_FOLDER%\python-3.15.2-rev1-windows\python\python.exe
+set "LOCAL_PYTHON_ROOT=%TEMP_FOLDER%\python-3.15.3-rev1-windows-x64\python"
+set "LOCAL_PYTHON_BIN=%LOCAL_PYTHON_ROOT%\python.exe"
+set "QT_PATHS=%TEMP_FOLDER%\qt-6.12.1-rev4-windows\qt\bin\qtpaths6.exe"
 
 echo Created Python Virtual ENV
 
@@ -68,7 +70,7 @@ set LLVM_INSTALL_DIR=%TEMP_FOLDER%\libclang-release_20.1.3-based-windows-vs2019_
 set PATH=%LLVM_INSTALL_DIR%\bin;%PATH%
 
 call %TEMP_FOLDER%\testenv\Scripts\python.exe setup.py install ^
-    --qtpaths=%TEMP_FOLDER%\qt-6.12.1-rev1-windows\qt\bin\qtpaths6.exe ^
+    --qtpaths="%QT_PATHS%" ^
     --ignore-git ^
     --parallel=8 ^
     --build-type=all ^
@@ -84,13 +86,13 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 REM Debug Python uses different extension names and import libraries on Windows.
-set LOCAL_PYTHON_DEBUG_BIN=%TEMP_FOLDER%\python-3.15.2-rev1-windows\python\python_d.exe
+set "LOCAL_PYTHON_DEBUG_BIN=%LOCAL_PYTHON_ROOT%\python_d.exe"
 if not exist "%LOCAL_PYTHON_DEBUG_BIN%" exit /B 1
 set PYTHONPATH=%TEMP_FOLDER%\testenv\Lib\site-packages
 
 ECHO Building PySide6 (Debug)
 call "%LOCAL_PYTHON_DEBUG_BIN%" setup.py build ^
-    --qtpaths=%TEMP_FOLDER%\qt-6.12.1-rev1-windows\qt\bin\qtpaths6.exe ^
+    --qtpaths="%QT_PATHS%" ^
     --ignore-git ^
     --parallel=8 ^
     --build-type=all ^
