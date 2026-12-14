@@ -61,7 +61,7 @@
  endif()
 --- a/cmake/OpenEXRSetup.cmake
 +++ b/cmake/OpenEXRSetup.cmake
-@@ -527,7 +527,14 @@
+@@ -527,7 +527,15 @@
    set(EXR_ZSTD_PKGCONFIG_REQUIRES "libzstd >= ${EXR_ZSTD_VERSION}")
  else()
    # Using internal zstd
@@ -71,6 +71,7 @@
 +    URL https://codeload.github.com/facebook/zstd/tar.gz/916e8e70b33317d469a41ee837e47317807815c8
 +    URL_HASH SHA256=c6fef18ad5398c2d09fdacc58955ba5e8a088494b876aad9d8bb4d7258ead641
 +    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
++    SOURCE_SUBDIR lib
 +  )
 +  FetchContent_MakeAvailable(openexr_zstd)
 +  set(zstd_version "${openexr_zstd_SOURCE_DIR}/lib/zstd.h")
