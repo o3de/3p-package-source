@@ -57,7 +57,7 @@
 +add_notices (libtiff TIFF/LICENSE.md)
 +add_notices (libultrahdr libuhdr/LICENSE libuhdr/third_party/image_io/LICENSE)
 +add_notices (libwebp WebP/COPYING WebP/PATENTS)
-+add_notices (OpenEXR OpenEXR/LICENSE.md OpenEXR/PATENTS)
++add_notices (OpenEXR "${OpenEXR_DIR}/../../../LICENSE.md")
 +add_notices (OpenJPEG OpenJPEG/LICENSE)
 +add_notices (OpenJPH openjph/LICENSE)
 +add_notices (OpenVDB OpenVDB/LICENSE OpenVDB/RE-LICENSE_NOTE.txt)
@@ -279,32 +279,6 @@
      # build_dependency_with_cmake() normally sets these after a successful
      # install step; since we skipped that step above, set them by hand.
      set (libuhdr_ROOT ${libuhdr_LOCAL_INSTALL_DIR})
---- a/src/cmake/build_OpenEXR.cmake
-+++ b/src/cmake/build_OpenEXR.cmake
-@@ -3,12 +3,12 @@
- # https://github.com/AcademySoftwareFoundation/OpenImageIO
- 
- 
--set_cache (OpenEXR_BUILD_VERSION 3.5.2 "OpenEXR version for local builds")
-+set_cache (OpenEXR_BUILD_VERSION 3.5.5 "OpenEXR version for local builds")
- set_cache (OpenEXR_GIT_REPOSITORY "https://github.com/AcademySoftwareFoundation/OpenEXR"
-            "Repo to use" ADVANCED)
- set_cache (OpenEXR_GIT_TAG "v${OpenEXR_BUILD_VERSION}"
-            "Specific git tag to build" ADVANCED)
--set_cache (OpenEXR_GIT_COMMIT "69b2604fc76e370615438bdc8d2cd95b9349c12e"
-+set_cache (OpenEXR_GIT_COMMIT "486e238dd28ba6fed22528005b05f9f15bef0cc0"
-            "Expected git commit hash corresponding to the tag" ADVANCED)
- set_cache (OpenEXR_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
-            "Should a local OpenEXR build, if necessary, build shared libraries" ADVANCED)
-@@ -48,7 +48,7 @@
-     GIT_COMMIT      ${OpenEXR_GIT_COMMIT}
-     CMAKE_ARGS
-         -D BUILD_SHARED_LIBS=${OpenEXR_BUILD_SHARED_LIBS}
--        -D OPENEXR_FORCE_INTERNAL_DEFLATE=ON
-+        -D OPENEXR_FORCE_INTERNAL_DEFLATE=OFF
-         # Don't built unnecessary parts of OpenEXR
-         -D BUILD_TESTING=OFF
-         -D BUILD_WEBSITE=OFF
 --- a/src/cmake/build_OpenJPEG.cmake
 +++ b/src/cmake/build_OpenJPEG.cmake
 @@ -19,7 +19,8 @@
@@ -546,7 +520,7 @@
                  -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
 --- a/src/cmake/externalpackages.cmake
 +++ b/src/cmake/externalpackages.cmake
-@@ -40,14 +40,13 @@
+@@ -40,14 +40,19 @@
  checked_find_package (ZLIB REQUIRED)  # Needed by several packages
  
  # Help set up this target for libtiff config file when using static libtiff
@@ -565,10 +539,16 @@
 +
 +checked_find_package (libdeflate REQUIRED CONFIG)
 +alias_library_if_not_exists (Deflate::Deflate libdeflate::libdeflate_static)
++
++# Intel TBB
++set (TBB_USE_DEBUG_BUILD OFF)
++checked_find_package (TBB 2017 COMPONENTS tbb
++                      SETVARIABLES OIIO_TBB
++                      PREFER_CONFIG)
  
  # IlmBase & OpenEXR
  checked_find_package (Imath REQUIRED
-@@ -116,11 +115,46 @@
+@@ -116,11 +121,46 @@
  # WebP must be found before TIFF, so that an auto-built libtiff can use it.
  checked_find_package (WebP VERSION_MIN 1.1)
  
@@ -615,15 +595,15 @@
  
  # JPEG XL
  option (USE_JXL "Enable JPEG XL support" ON)
-@@ -187,9 +221,33 @@
+@@ -185,11 +225,29 @@
+                       PREFER_CONFIG
+                       DEFINITIONS USE_OPENCV=1)
  
- # Intel TBB
- set (TBB_USE_DEBUG_BUILD OFF)
+-# Intel TBB
+-set (TBB_USE_DEBUG_BUILD OFF)
 -checked_find_package (TBB 2017
-+checked_find_package (TBB 2017 COMPONENTS tbb
-                       SETVARIABLES OIIO_TBB
-                       PREFER_CONFIG)
-+
+-                      SETVARIABLES OIIO_TBB
+-                      PREFER_CONFIG)
 +file (WRITE "${PROJECT_BINARY_DIR}/dcmtk-options.cmake"
 +    "set(DCMTK_MODULES ofstd oflog oficonv dcmdata dcmimgle dcmimage CACHE STRING \"\")")
 +build_dependency_with_cmake(DCMTK

@@ -21,7 +21,7 @@
         "-DLINKSTATIC=ON",
         "-DLOCAL_BUILD_SHARED_LIBS_DEFAULT=OFF",
         "-DZLIB_USE_STATIC_LIBS=ON",
-        "-DOpenImageIO_BUILD_LOCAL_DEPS=fmt,Freetype,GIF,JXL,libdeflate,libjpeg-turbo,libuhdr,OpenEXR,OpenJPEG,openjph,PNG,Robinmap,TIFF,WebP,ZLIB,zstd",
+        "-DOpenImageIO_BUILD_LOCAL_DEPS=fmt,Freetype,GIF,JXL,libdeflate,libjpeg-turbo,libuhdr,OpenJPEG,openjph,PNG,Robinmap,TIFF,WebP,ZLIB,zstd",
         "-DOpenImageIO_REQUIRED_DEPS=DCMTK,Freetype,GIF,hwy,JXL,libuhdr,OpenJPEG,openjph,PNG,Ptex,WebP",
         "-DOIIO_USE_HWY=ON",
         "-DUSE_EXTERNAL_PUGIXML=ON",
@@ -41,6 +41,7 @@
         "-DUSE_NUKE=OFF",
         "-DCMAKE_REQUIRE_FIND_PACKAGE_Imath=ON",
         "-DCMAKE_REQUIRE_FIND_PACKAGE_OpenColorIO=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_OpenEXR=ON",
         "-DCMAKE_REQUIRE_FIND_PACKAGE_TBB=ON",
         "-DCMAKE_DEBUG_POSTFIX=_d"
     ],
@@ -79,6 +80,11 @@
                         "OpenColorIO-2.6.0-rev1-mac-a64",
                         "5e9c56a57e96b0c3c937739b64cf06f2c334fd69ce71c7b355fef55df1b6858b",
                         "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-mac-a64",
+                        "1123665b418a5ae71f9b5d407e7cdbe55f592f0397df8c03172bfdd9d43aabfd",
+                        "OpenEXR"
                     ]
                 ]
             }
@@ -103,6 +109,11 @@
                         "OpenColorIO-2.6.0-rev1-linux-a64",
                         "bcd8922fca3f96e15b45474124cde7fd946c9236cd7577cdce27a859e74b8a04",
                         "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-linux-a64",
+                        "9545c98ad0ac877801a6b2235256ee3a2829ff1aac2533fa3f62ca98144d7dbf",
+                        "OpenEXR"
                     ]
                 ]
             },
@@ -125,6 +136,11 @@
                         "OpenColorIO-2.6.0-rev1-linux-x64",
                         "c1033253764bffb0ca90f9f4cb62493d61450da16d3ecce7796ee5e771aca15b",
                         "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-linux-x64",
+                        "b72e48744d720f5fb782c19d3f0ef0b37a7541a50135ef60bd4e1c4f1402efae",
+                        "OpenEXR"
                     ]
                 ]
             }
@@ -158,6 +174,11 @@
                         "OpenColorIO-2.6.0-rev1-windows-x64",
                         "81e626ff94e98e9f22107feb51782a92cc7c1f0fab95f7b637ab808bac7e9a5e",
                         "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-windows-x64",
+                        "5fcfb41825329b3dcc7477a87ae3f7304f153d813d44c3d912b07763bf482f66",
+                        "OpenEXR"
                     ]
                 ]
             }
