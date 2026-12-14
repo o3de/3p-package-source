@@ -10,6 +10,7 @@
     "cmake_find_source": "FindDirectXShaderCompiler.cmake",
     "cmake_find_target": "FindDirectXShaderCompiler.cmake",
     "additional_src_files": [
+        "StartsInclude.cmake",
         "EndsInclude.cmake"
     ],
     "build_configs": [
@@ -23,12 +24,14 @@
         "-DCLANG_INCLUDE_TESTS=OFF",
         "-DHLSL_INCLUDE_TESTS=OFF",
         "-DSPIRV_BUILD_TESTS=OFF",
+        "-DSPIRV_WERROR=OFF",
         "-DLLVM_ENABLE_WERROR=OFF",
         "-DLLVM_ENABLE_ASSERTIONS=OFF",
         "-DDXC_DISABLE_ALLOCATOR_OVERRIDES=ON",
         "-DCLANG_FORMAT_EXE=OFF",
         "-DHLSL_COPY_GENERATED_SOURCES=OFF",
         "-DLLVM_INSTALL_TOOLCHAIN_ONLY=ON",
+        "-DCMAKE_PROJECT_LLVM_INCLUDE=StartsInclude.cmake",
         "-DDXC_CMAKE_ENDS_INCLUDE=EndsInclude.cmake"
     ],
     "cmake_build_args_common": [
@@ -43,7 +46,7 @@
                 "cmake_generate_args": [
                     "-DCMAKE_BUILD_TYPE=Release",
                     "-DCMAKE_C_FLAGS=-g",
-                    "-DCMAKE_CXX_FLAGS=\"-g -Wno-invalid-specialization\"",
+                    "-DCMAKE_CXX_FLAGS=-g",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
                     "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
                 ]
