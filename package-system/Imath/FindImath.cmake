@@ -6,7 +6,7 @@
 #
 #
 
-block(PROPAGATE Imath_CONFIG Imath_FOUND Imath_VERSION)
+block(PROPAGATE Imath_CONFIG Imath_DIR Imath_FOUND Imath_VERSION)
     set(Imath_DIR "${CMAKE_CURRENT_LIST_DIR}/Imath/lib/cmake/Imath")
     find_package(Imath CONFIG QUIET GLOBAL NO_DEFAULT_PATH)
 endblock()
