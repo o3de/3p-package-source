@@ -21,17 +21,20 @@
         "-DLINKSTATIC=ON",
         "-DLOCAL_BUILD_SHARED_LIBS_DEFAULT=OFF",
         "-DZLIB_USE_STATIC_LIBS=ON",
-        "-DOpenImageIO_BUILD_LOCAL_DEPS=fmt,Freetype,GIF,JXL,libdeflate,libjpeg-turbo,libuhdr,OpenJPEG,openjph,PNG,Robinmap,TIFF,WebP,ZLIB,zstd",
+        "-DOpenImageIO_BUILD_LOCAL_DEPS=fmt,Freetype,GIF,JXL,libdeflate,libjpeg-turbo,libuhdr,nanobind,OpenJPEG,openjph,PNG,Robinmap,TIFF,WebP,ZLIB,zstd",
         "-DOpenImageIO_REQUIRED_DEPS=DCMTK,Freetype,GIF,hwy,JXL,libuhdr,OpenJPEG,openjph,PNG,Ptex,WebP",
         "-DOIIO_USE_HWY=ON",
         "-DUSE_EXTERNAL_PUGIXML=ON",
-        "-DUSE_BZIP2=OFF",
         "-DUSE_R3DSDK=OFF",
         "-DEMBEDPLUGINS=ON",
         "-DBUILD_TESTING=OFF",
         "-DOIIO_BUILD_TESTS=OFF",
-        "-DOIIO_BUILD_TOOLS=OFF",
-        "-DUSE_PYTHON=OFF",
+        "-DENABLE_testtex=OFF",
+        "-DUSE_PYTHON=ON",
+        "-DPYTHON_VERSION=3.15",
+        "-DPYTHON_SITE_ROOT_DIR=bin",
+        "-Dnanobind_BUILD_VERSION=3.1.0",
+        "-Dnanobind_GIT_COMMIT=68480a9e6883bb1bf65e1925423321e2a89d07f9",
         "-DUSE_QT=OFF",
         "-DUSE_OPENCV=OFF",
         "-DUSE_TBB=ON",
@@ -46,16 +49,23 @@
         "-DCMAKE_DEBUG_POSTFIX=_d"
     ],
     "cmake_install_filter": [
-        "LICENSE.md",
-        "include/OpenImageIO/*",
-        "lib/cmake/OpenImageIO/*.cmake",
+        "bin/iconvert*",
+        "bin/idiff*",
+        "bin/igrep*",
+        "bin/iinfo*",
+        "bin/maketx*",
+        "bin/oiiotool*",
         "bin/OpenImageIO.dll",
         "bin/OpenImageIO_d.dll",
-        "lib/OpenImageIO.lib",
-        "lib/OpenImageIO_d.lib",
-        "lib/libOpenImageIO.so",
+        "bin/OpenImageIO/*",
+        "include/OpenImageIO/*",
+        "lib/cmake/OpenImageIO/*.cmake",
         "lib/libOpenImageIO.dylib",
-        "lib/OpenImageIO.framework/*"
+        "lib/libOpenImageIO.so",
+        "lib/OpenImageIO_d.lib",
+        "lib/OpenImageIO.framework/*",
+        "lib/OpenImageIO.lib",
+        "LICENSE.md"
     ],
     "Platforms": {
         "Darwin": {
@@ -85,6 +95,11 @@
                         "OpenEXR-3.5.5-rev1-mac-a64",
                         "0000000000000000000000000000000000000000000000000000000000000000",
                         "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-mac-a64",
+                        "8e6e583ad856864fb22ac7f533e7b72cdc1d90fbe0591bd8dfb07858503f9687",
+                        "python/Python.framework/Versions/Current"
                     ]
                 ]
             }
@@ -114,6 +129,11 @@
                         "OpenEXR-3.5.5-rev1-linux-a64",
                         "0000000000000000000000000000000000000000000000000000000000000000",
                         "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-linux-a64",
+                        "c270b1846ac17c3672659fd47b22bf013ce7bb85177b1ea03a0395e7ebf62a09",
+                        "python"
                     ]
                 ]
             },
@@ -141,6 +161,11 @@
                         "OpenEXR-3.5.5-rev1-linux-x64",
                         "0000000000000000000000000000000000000000000000000000000000000000",
                         "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-linux-x64",
+                        "95110cc8c1ec235bfc6b034a9cb790ffb9b3ef10299254fbd40f54692d742d94",
+                        "python"
                     ]
                 ]
             }
@@ -154,7 +179,8 @@
                 "clean_between_configurations": true,
                 "cmake_generate_args_debug": [
                     "-DCMAKE_BUILD_TYPE=Debug",
-                    "-DOpenImageIO_DEPENDENCY_BUILD_TYPE=Debug"
+                    "-DOpenImageIO_DEPENDENCY_BUILD_TYPE=Debug",
+                    "-DOIIO_BUILD_TOOLS=OFF"
                 ],
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release"
@@ -179,6 +205,11 @@
                         "OpenEXR-3.5.5-rev1-windows-x64",
                         "0000000000000000000000000000000000000000000000000000000000000000",
                         "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-windows-x64",
+                        "74a62e8d15c68748abdb878a387d422a552301709dce3536cebb45b300befbbd",
+                        "python"
                     ]
                 ]
             }

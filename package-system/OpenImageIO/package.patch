@@ -1,6 +1,15 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -359,4 +359,73 @@
+@@ -343,3 +343,8 @@
+ # install targets files
++if (OIIO_BUILD_TOOLS)
++    install (EXPORT OpenImageIOToolsTargets
++             DESTINATION ${OIIO_CONFIG_INSTALL_DIR}
++             NAMESPACE ${PROJECT_NAME}::)
++endif ()
+ install (EXPORT OIIO_EXPORTED_TARGETS
+         DESTINATION ${OIIO_CONFIG_INSTALL_DIR}
+@@ -359,4 +364,75 @@
      include (packaging)
  endif ()
  
@@ -37,6 +46,7 @@
 +
 +add_notices (OpenImageIO "${PROJECT_SOURCE_DIR}/LICENSE.md" "${PROJECT_SOURCE_DIR}/THIRD-PARTY.md")
 +add_notices (Brotli JXL/third_party/brotli/LICENSE)
++add_notices (bzip2 bzip2/LICENSE)
 +add_notices (Cineon "${PROJECT_SOURCE_DIR}/src/cineon.imageio/libcineon/Cineon.cpp")
 +add_notices (DCMTK DCMTK/COPYRIGHT DCMTK/oflog/docs/LICENSE)
 +add_notices (fmt fmt/LICENSE)
@@ -57,6 +67,7 @@
 +add_notices (libtiff TIFF/LICENSE.md)
 +add_notices (libultrahdr libuhdr/LICENSE libuhdr/third_party/image_io/LICENSE)
 +add_notices (libwebp WebP/COPYING WebP/PATENTS)
++add_notices (nanobind nanobind/LICENSE)
 +add_notices (OpenEXR "${OpenEXR_DIR}/../../../LICENSE.md")
 +add_notices (OpenJPEG OpenJPEG/LICENSE)
 +add_notices (OpenJPH openjph/LICENSE)
@@ -105,7 +116,7 @@
  set_cache (Freetype_BUILD_SHARED_LIBS ${LOCAL_BUILD_SHARED_LIBS_DEFAULT}
             DOC "Should a local Freetype build, if necessary, build shared libraries" ADVANCED)
  # We would prefer to build a static Freetype, but haven't figured out how to make
-@@ -17,12 +17,6 @@
+@@ -17,12 +17,20 @@
  # downstream.
  
  string (MAKE_C_IDENTIFIER ${Freetype_BUILD_VERSION} Freetype_VERSION_IDENT)
@@ -116,15 +127,30 @@
 -    set (_freetype_EXTRA_CMAKE_ARGS -DFT_DISABLE_PNG=ON )
 -endif ()
  
++set (bzip2_CMAKELISTS_TEMPLATE_PATH "${PROJECT_BINARY_DIR}/bzip2.cmake")
++file (WRITE "${bzip2_CMAKELISTS_TEMPLATE_PATH}" [=[
++cmake_minimum_required(VERSION 3.25)
++project(bzip2 LANGUAGES C)
++add_library(bz2 STATIC blocksort.c huffman.c crctable.c randtable.c compress.c decompress.c bzlib.c)
++install(TARGETS bz2 ARCHIVE DESTINATION lib)
++install(FILES bzlib.h DESTINATION include)
++]=])
++build_dependency_with_cmake(bzip2
++    VERSION 1.0.8
++    GIT_REPOSITORY https://github.com/libarchive/bzip2
++    GIT_TAG bzip2-1.0.8
++    GIT_COMMIT 6a8690fc8d26c815e798c588f796eabe9d684cf0)
++find_package (BZip2 REQUIRED)
  build_dependency_with_cmake(Freetype
      VERSION         ${Freetype_BUILD_VERSION}
-@@ -33,7 +27,14 @@
+@@ -33,7 +41,15 @@
          -D BUILD_SHARED_LIBS=${Freetype_BUILD_SHARED_LIBS}
          -D CMAKE_POSITION_INDEPENDENT_CODE=ON
          -D CMAKE_INSTALL_LIBDIR=lib
 -        ${_freetype_EXTRA_CMAKE_ARGS}
 +        -D FT_DISABLE_HARFBUZZ=ON
-+        -D FT_DISABLE_BZIP2=ON
++        -D FT_DISABLE_BZIP2=OFF
++        -D FT_REQUIRE_BZIP2=ON
 +        -D FT_DISABLE_BROTLI=OFF
 +        -D FT_REQUIRE_BROTLI=ON
 +        -D BROTLIDEC_LIBRARIES=${brotlidec_LIBRARY}
@@ -683,6 +709,14 @@
  
  checked_find_package (Ptex PREFER_CONFIG)
  if (NOT Ptex_FOUND OR NOT Ptex_VERSION)
+--- a/src/cmake/fancy_add_executable.cmake
++++ b/src/cmake/fancy_add_executable.cmake
+@@ -70,3 +70,4 @@
+         if (_target_NAME_INSTALL_enabled AND NOT _target_NO_INSTALL)
+-            install_targets (${_target_NAME})
++            install (TARGETS ${_target_NAME} EXPORT OpenImageIOToolsTargets
++                     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT user)
+         endif ()
 --- a/src/cmake/Config.cmake.in
 +++ b/src/cmake/Config.cmake.in
 @@ -5,9 +5,16 @@
@@ -723,9 +757,10 @@
  endif ()
  
  # Compute the installation prefix relative to this file. Note that cmake files are installed
-@@ -122,6 +125,10 @@
+@@ -122,6 +125,11 @@
  
  include ("${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@Targets.cmake")
++include ("${CMAKE_CURRENT_LIST_DIR}/OpenImageIOToolsTargets.cmake" OPTIONAL)
  
 +if (NOT TARGET OpenImageIO::OpenImageIO_Util)
 +    add_library(OpenImageIO::OpenImageIO_Util ALIAS OpenImageIO::OpenImageIO)
@@ -840,3 +875,34 @@
      switch (signature) {
      case JXL_SIG_CODESTREAM:
      case JXL_SIG_CONTAINER: break;
+--- a/src/cmake/pythonutils.cmake
++++ b/src/cmake/pythonutils.cmake
+@@ -69,2 +69,5 @@
+
++    find_program (Python3_EXECUTABLE NAMES python${PYTHON_VERSION} python.exe
++                  PATHS ENV CMAKE_PREFIX_PATH PATH_SUFFIXES bin NO_DEFAULT_PATH REQUIRED)
++    set (Python_EXECUTABLE "${Python3_EXECUTABLE}")
+     checked_find_package (Python3 ${PYTHON_VERSION}
+@@ -254,2 +257,5 @@
+     nanobind_add_module(${target_name} ${lib_SOURCES})
++    if (UNIX)
++        set_property (TARGET ${target_name} APPEND PROPERTY INSTALL_RPATH "${BASEPOINT}/..")
++    endif ()
+     if (TARGET nanobind-static AND (CMAKE_CXX_COMPILER_ID MATCHES "Clang"
+@@ -274,3 +280,3 @@
+                            OUTPUT_NAME ${lib_MODULE}
+-                           DEBUG_POSTFIX "")
++                           DEBUG_POSTFIX "${CMAKE_DEBUG_POSTFIX}")
+
+@@ -308,3 +314,3 @@
+
+-        install (TARGETS ${target_name}
++        install (TARGETS ${target_name} EXPORT ${PROJ_NAME}_EXPORTED_TARGETS
+                  RUNTIME DESTINATION ${PYTHON_SITE_DIR} COMPONENT user
+--- a/src/python/__init__.py
++++ b/src/python/__init__.py
+@@ -18,3 +18,3 @@
+     # Python wheel module is dynamically linked to the OIIO DLL present in the bin folder.
+-    _bin_dir = os.path.join(_here, "bin")
++    _bin_dir = os.path.dirname(_here)
+     if os.path.exists(_bin_dir):
