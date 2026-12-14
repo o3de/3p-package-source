@@ -1,168 +1,89 @@
 {
-   "git_url":"https://github.com/o3de/DirectXShaderCompiler.git",
-   "git_tag": "release-1.8.2505.1-o3de",
-   "package_name":"DirectXShaderCompilerDxc",
-   "package_version": "1.8.2505.1-o3de-rev4",
-   "package_url":"https://github.com/o3de/DirectXShaderCompiler",
-   "package_license":"NCSA",
-   "package_license_file":"LICENSE.TXT",
-   "cmake_find_target":"FindDirectXShaderCompilerDxc.cmake",
-   "Platforms":{
-      "Windows":{
-         "Windows":{
-            "build_configs": [
-               "Release"
-            ],
-            "cmake_find_source":"FindDirectXShaderCompilerDxc.cmake.Windows",
-            "cmake_generate_args": [
-               "-GNinja",
-               "-Csrc/cmake/caches/PredefinedParams.cmake",
-               "-DCMAKE_BUILD_TYPE=Release",
-               "-DLLVM_INCLUDE_TESTS:BOOL=OFF",
-               "-DCLANG_INCLUDE_TESTS:BOOL=OFF",
-               "-DHLSL_INCLUDE_TESTS:BOOL=OFF",
-               "-DSPIRV_BUILD_TESTS:BOOL=OFF",
-               "-DLLVM_INCLUDE_TOOLS=ON"
-            ],
-            "cmake_build_args": [
-               "--target",
-               "all llvm-as llvm-dis",
-               "--parallel"
-            ],
-            "cmake_install_filter": [
-               "bin/dxc.exe",
-               "bin/dxsc.exe",
-               "bin/dxil.dll",
-               "bin/dxcompiler.dll"
-            ]
-         }
-      },
-      "Darwin":{
-         "Mac":{
-            "build_configs": ["Release"],
-            "cmake_find_source":"FindDirectXShaderCompilerDxc.cmake.Mac",
-            "cmake_generate_args":[
-               "-GNinja",
-               "-Csrc/cmake/caches/PredefinedParams.cmake",
-               "-DCMAKE_BUILD_TYPE=Release",
-               "-DCMAKE_INSTALL_LIBDIR=\"lib/Release\"",
-               "-DCMAKE_INSTALL_BINDIR=\"bin/Release\"",
-               "-DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=ON",
-               "-DLLVM_APPEND_VC_REV:BOOL=ON",
-               "-DLLVM_DEFAULT_TARGET_TRIPLE:STRING=dxil-ms-dx",
-               "-DLLVM_ENABLE_EH:BOOL=ON",
-               "-DLLVM_ENABLE_RTTI:BOOL=ON",
-               "-DLLVM_INCLUDE_DOCS:BOOL=OFF",
-               "-DLLVM_INCLUDE_EXAMPLES:BOOL=OFF",
-               "-DLLVM_INCLUDE_TESTS:BOOL=OFF",
-               "-DLLVM_OPTIMIZED_TABLEGEN:BOOL=OFF",
-               "-DLLVM_REQUIRES_EH:BOOL=ON",
-               "-DLLVM_REQUIRES_RTTI:BOOL=ON",
-               "-DLLVM_TARGETS_TO_BUILD:STRING=None",
-               "-DLIBCLANG_BUILD_STATIC:BOOL=ON",
-               "-DCLANG_BUILD_EXAMPLES:BOOL=OFF",
-               "-DCLANG_CL:BOOL=OFF",
-               "-DCLANG_ENABLE_ARCMT:BOOL=OFF",
-               "-DCLANG_ENABLE_STATIC_ANALYZER:BOOL=OFF",
-               "-DCLANG_INCLUDE_TESTS:BOOL=OFF",
-               "-DHLSL_INCLUDE_TESTS:BOOL=ON",
-               "-DENABLE_SPIRV_CODEGEN:BOOL=ON",
-               "-DSPIRV_BUILD_TESTS:BOOL=ON"
-            ],
-            "cmake_build_args":[
-               "--target",
-               "all llvm-as llvm-dis",
-               "--parallel"
-            ],
-            "cmake_install_filter":[
-               "bin/*",
-               "lib/*.dylib"
-            ]
-         },
-         "Mac-arm64":{
-            "package_version": "1.8.2505.1-o3de-rev5",
-            "build_configs": ["Release"],
-            "cmake_find_source":"FindDirectXShaderCompilerDxc.cmake.Mac",
-            "cmake_generate_args":[
-               "-GNinja",
-               "-Csrc/cmake/caches/PredefinedParams.cmake",
-               "-DCMAKE_BUILD_TYPE=Release",
-               "-DCMAKE_INSTALL_LIBDIR=\"lib/Release\"",
-               "-DCMAKE_INSTALL_BINDIR=\"bin/Release\"",
-               "-DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=ON",
-               "-DLLVM_APPEND_VC_REV:BOOL=ON",
-               "-DLLVM_DEFAULT_TARGET_TRIPLE:STRING=dxil-ms-dx",
-               "-DLLVM_ENABLE_EH:BOOL=ON",
-               "-DLLVM_ENABLE_RTTI:BOOL=ON",
-               "-DLLVM_INCLUDE_DOCS:BOOL=OFF",
-               "-DLLVM_INCLUDE_EXAMPLES:BOOL=OFF",
-               "-DLLVM_INCLUDE_TESTS:BOOL=OFF",
-               "-DLLVM_OPTIMIZED_TABLEGEN:BOOL=OFF",
-               "-DLLVM_REQUIRES_EH:BOOL=ON",
-               "-DLLVM_REQUIRES_RTTI:BOOL=ON",
-               "-DLLVM_TARGETS_TO_BUILD:STRING=None",
-               "-DLIBCLANG_BUILD_STATIC:BOOL=ON",
-               "-DCLANG_BUILD_EXAMPLES:BOOL=OFF",
-               "-DCLANG_CL:BOOL=OFF",
-               "-DCLANG_ENABLE_ARCMT:BOOL=OFF",
-               "-DCLANG_ENABLE_STATIC_ANALYZER:BOOL=OFF",
-               "-DCLANG_INCLUDE_TESTS:BOOL=OFF",
-               "-DHLSL_INCLUDE_TESTS:BOOL=ON",
-               "-DENABLE_SPIRV_CODEGEN:BOOL=ON",
-               "-DSPIRV_BUILD_TESTS:BOOL=ON"
-            ],
-            "cmake_build_args":[
-               "--target",
-               "all llvm-as llvm-dis",
-               "--parallel"
-            ],
-            "cmake_install_filter":[
-               "bin/*",
-               "lib/*.dylib"
-            ]
-         }
-      },
-      "Linux":{
-         "Linux":{
-            "build_configs": ["Release"],
-            "cmake_find_source":"FindDirectXShaderCompilerDxc.cmake.Linux",
-            "cmake_generate_args":[
-               "-GNinja",
-               "-DCMAKE_BUILD_TYPE=Release",
-               "-DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=ON",
-               "-DLLVM_APPEND_VC_REV:BOOL=ON",
-               "-DLLVM_DEFAULT_TARGET_TRIPLE:STRING=dxil-ms-dx",
-               "-DLLVM_ENABLE_EH:BOOL=ON",
-               "-DLLVM_ENABLE_RTTI:BOOL=ON",
-               "-DLLVM_INCLUDE_DOCS:BOOL=OFF",
-               "-DLLVM_INCLUDE_EXAMPLES:BOOL=OFF",
-               "-DLLVM_INCLUDE_TESTS:BOOL=OFF",
-               "-DLLVM_OPTIMIZED_TABLEGEN:BOOL=OFF",
-               "-DLLVM_REQUIRES_EH:BOOL=ON",
-               "-DLLVM_REQUIRES_RTTI:BOOL=ON",
-               "-DLLVM_TARGETS_TO_BUILD:STRING=None",
-               "-DLIBCLANG_BUILD_STATIC:BOOL=ON",
-               "-DCLANG_BUILD_EXAMPLES:BOOL=OFF",
-               "-DCLANG_CL:BOOL=OFF",
-               "-DCLANG_ENABLE_ARCMT:BOOL=OFF",
-               "-DCLANG_ENABLE_STATIC_ANALYZER:BOOL=OFF",
-               "-DCLANG_INCLUDE_TESTS:BOOL=OFF",
-               "-DHLSL_INCLUDE_TESTS:BOOL=ON",
-               "-DENABLE_SPIRV_CODEGEN:BOOL=ON",
-               "-DSPIRV_BUILD_TESTS:BOOL=ON"
-            ],
-            "cmake_build_args":[
-               "--target",
-               "all llvm-as llvm-dis",
-               "--parallel"
-            ],
-            "cmake_install_filter":[
-               "bin/*",
-               "lib/*.so",
-               "lib/*.so.*"
-            ]         
-         },
-	 "Linux-aarch64": "@Linux"
-      }
-   }
+    "git_url": "https://github.com/microsoft/DirectXShaderCompiler.git",
+    "git_tag": "v1.8.2505.1",
+    "git_commit": "b106a961d09221b3c5bdb37be45b679257da08b8",
+    "package_name": "DirectXShaderCompiler",
+    "package_version": "1.8.2505.1-rev1",
+    "package_url": "https://github.com/microsoft/DirectXShaderCompiler",
+    "package_license": "NCSA",
+    "package_license_file": "LICENSE.TXT",
+    "cmake_find_source": "FindDirectXShaderCompiler.cmake",
+    "cmake_find_target": "FindDirectXShaderCompiler.cmake",
+    "additional_src_files": [
+        "StartsInclude.cmake",
+        "EndsInclude.cmake"
+    ],
+    "build_configs": [
+        "Release"
+    ],
+    "cmake_generate_args_common": [
+        "-GNinja",
+        "-Csrc/cmake/caches/PredefinedParams.cmake",
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+        "-DLLVM_INCLUDE_TESTS=OFF",
+        "-DCLANG_INCLUDE_TESTS=OFF",
+        "-DHLSL_INCLUDE_TESTS=OFF",
+        "-DSPIRV_BUILD_TESTS=OFF",
+        "-DSPIRV_WERROR=OFF",
+        "-DLLVM_ENABLE_WERROR=OFF",
+        "-DLLVM_ENABLE_ASSERTIONS=OFF",
+        "-DDXC_DISABLE_ALLOCATOR_OVERRIDES=ON",
+        "-DCLANG_FORMAT_EXE=OFF",
+        "-DHLSL_COPY_GENERATED_SOURCES=OFF",
+        "-DLLVM_INSTALL_TOOLCHAIN_ONLY=ON",
+        "-DCMAKE_PROJECT_LLVM_INCLUDE=StartsInclude.cmake",
+        "-DDXC_CMAKE_ENDS_INCLUDE=EndsInclude.cmake"
+    ],
+    "cmake_build_args_common": [
+        "--target",
+        "dxc",
+        "dxcompiler",
+        "dxildll"
+    ],
+    "Platforms": {
+        "Darwin": {
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_C_FLAGS=-g",
+                    "-DCMAKE_CXX_FLAGS=-g",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ]
+            }
+        },
+        "Linux": {
+            "linux-a64": "@linux-x64",
+            "linux-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_C_FLAGS=-g",
+                    "-DCMAKE_CXX_FLAGS=-g"
+                ]
+            }
+        },
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Debug",
+                    "Release"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug",
+                    "-DLLVM_USE_CRT_DEBUG=MDd",
+                    "-DHLSL_ENABLE_DEBUG_ITERATORS=ON",
+                    "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded",
+                    "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW",
+                    "-DCMAKE_CXX_FLAGS=/wd5285"
+                ],
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DLLVM_USE_CRT_RELEASE=MD",
+                    "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded",
+                    "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW"
+                ]
+            }
+        }
+    }
 }
