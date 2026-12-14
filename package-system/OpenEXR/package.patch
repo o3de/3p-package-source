@@ -1,15 +1,17 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -150,3 +150,11 @@
+@@ -150,3 +150,13 @@
  if (OPENEXR_BUILD_PYTHON AND OPENEXR_BUILD_LIBS AND NOT OPENEXR_IS_SUBPROJECT)
    add_subdirectory(src/wrappers/python)
  endif()
 +
 +file(READ "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.md" package_license)
-+foreach(notice IN ITEMS PATENTS external/deflate/COPYING external/OpenJPH/LICENSE external/zstd/LICENSE)
++foreach(notice IN ITEMS PATENTS external/deflate/COPYING external/OpenJPH/LICENSE)
 +  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/${notice}" notice_text)
 +  string(APPEND package_license "\n\n# ${notice}\n\n${notice_text}")
 +endforeach()
++file(READ "${openexr_zstd_SOURCE_DIR}/LICENSE" zstd_license)
++string(APPEND package_license "\n\n# Zstandard\n\n${zstd_license}")
 +file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/LICENSE.md" "${package_license}")
 +install(FILES "${CMAKE_CURRENT_BINARY_DIR}/LICENSE.md" DESTINATION .)
 --- a/src/lib/OpenEXRCore/internal_zstd.c
@@ -57,3 +59,32 @@
 +elseif (NOT @OPENEXR_USE_INTERNAL_ZSTD@)
    find_dependency(zstd CONFIG)
  endif()
+--- a/cmake/OpenEXRSetup.cmake
++++ b/cmake/OpenEXRSetup.cmake
+@@ -527,7 +527,14 @@
+   set(EXR_ZSTD_PKGCONFIG_REQUIRES "libzstd >= ${EXR_ZSTD_VERSION}")
+ else()
+   # Using internal zstd
+-  set(zstd_version "${CMAKE_CURRENT_SOURCE_DIR}/external/zstd/lib/zstd.h")
++  include(FetchContent)
++  FetchContent_Declare(openexr_zstd
++    URL https://codeload.github.com/facebook/zstd/tar.gz/916e8e70b33317d469a41ee837e47317807815c8
++    URL_HASH SHA256=c6fef18ad5398c2d09fdacc58955ba5e8a088494b876aad9d8bb4d7258ead641
++    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
++  )
++  FetchContent_MakeAvailable(openexr_zstd)
++  set(zstd_version "${openexr_zstd_SOURCE_DIR}/lib/zstd.h")
+   if(EXISTS "${zstd_version}")
+     file(STRINGS "${zstd_version}" _zstd_major REGEX "#define ZSTD_VERSION_MAJOR")
+     file(STRINGS "${zstd_version}" _zstd_minor REGEX "#define ZSTD_VERSION_MINOR")
+--- a/src/lib/OpenEXRCore/CMakeLists.txt
++++ b/src/lib/OpenEXRCore/CMakeLists.txt
+@@ -158,7 +158,7 @@
+   # downstream static consumers. OpenEXRCore's hidden visibility keeps the
+   # zstd symbols out of the shared library's ABI.
+ 
+-  set(ZSTD_LIB_DIR ${PROJECT_SOURCE_DIR}/external/zstd/lib)
++  set(ZSTD_LIB_DIR "${openexr_zstd_SOURCE_DIR}/lib")
+ 
+   set(EXR_ZSTD_SOURCES
+     ${ZSTD_LIB_DIR}/common/debug.c
