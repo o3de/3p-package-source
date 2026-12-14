@@ -206,6 +206,10 @@ jobs:
         path: source
         fetch-depth: 0
 
+    - name: Free disk space
+      if: runner.os == 'macOS' && runner.environment == 'github-hosted' && startsWith(matrix.package, 'LLVM-')
+      run: bash source/.github/scripts/free-macos-disk-space.sh
+
     - name: Update python
       uses: actions/setup-python@v7
       with:
