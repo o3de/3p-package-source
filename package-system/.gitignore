@@ -1,6 +1,6 @@
 Blast-*
 Crashpad-*
-DirectXShaderCompilerDxc-*
+DirectXShaderCompiler-*
 ISPCTexComp-*
 libpng-*
 NvCloth-*
@@ -9,4 +9,3 @@ PhysX-*
 qt-*
 tiff-*
 zlib-*
-
