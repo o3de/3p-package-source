@@ -26,6 +26,7 @@
     ],
     "cmake_generate_args_common": [
         "-GNinja",
+        "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF",
         "-DCMAKE_INSTALL_LIBDIR=lib",
         "-DCMAKE_INSTALL_PACKAGEDIR=lib/cmake",
         "-DLLVM_INSTALL_DEBUGINFO=ON",
@@ -74,7 +75,6 @@
                     "-DCMAKE_EXE_LINKER_FLAGS_RELEASE=\"/DEBUG:FULL /INCREMENTAL:NO /OPT:REF /OPT:ICF\"",
                     "-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=\"/DEBUG:FULL /INCREMENTAL:NO /OPT:REF /OPT:ICF\"",
                     "-DCMAKE_MODULE_LINKER_FLAGS_RELEASE=\"/DEBUG:FULL /INCREMENTAL:NO /OPT:REF /OPT:ICF\"",
-                    "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON",
                     "-DLLVM_BUILD_LLVM_C_DYLIB=OFF",
                     "-DLLVM_LINK_LLVM_DYLIB=OFF",
                     "-DCLANG_LINK_CLANG_DYLIB=OFF",
@@ -85,7 +85,6 @@
                     "-DCMAKE_BUILD_TYPE=Debug",
                     "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW",
                     "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded",
-                    "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON",
                     "-DLLVM_BUILD_LLVM_C_DYLIB=OFF",
                     "-DLLVM_LINK_LLVM_DYLIB=OFF",
                     "-DCLANG_LINK_CLANG_DYLIB=OFF",
