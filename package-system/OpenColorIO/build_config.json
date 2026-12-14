@@ -66,6 +66,13 @@
                     "-DCMAKE_BUILD_TYPE=Release",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
                     "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-mac-a64",
+                        "32df4f0db345be4034a804bd575b9605a47010fe4e94ff361ebceec063bf91bc",
+                        "Imath"
+                    ]
                 ]
             }
         },
@@ -90,10 +97,28 @@
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 ]
             },
-            "linux-a64": "@linux-x64",
+            "linux-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-linux-a64",
+                        "020c4f3705c9e86d3f2a725a0f07e7f91c3423728d7680e9b37dfcfe7903c297",
+                        "Imath"
+                    ]
+                ]
+            },
             "linux-x64": {
                 "cmake_generate_args": [
                     "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-linux-x64",
+                        "8f1c57bf8fa535576fd5e0d74bcd2d7a81e06cfe9dd10debf0537b25da576ee4",
+                        "Imath"
+                    ]
                 ]
             }
         },
@@ -110,6 +135,13 @@
                 ],
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-windows-x64",
+                        "80954509ae54f11f593f9d7ca103a0056cde4b858e04fa8f8629313433dbdb88",
+                        "Imath"
+                    ]
                 ]
             }
         }

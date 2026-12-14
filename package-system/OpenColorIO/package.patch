@@ -31,7 +31,7 @@
  
      # As per instructions on sse2neon's GitHub page, the following compiler flags should be used:
      # "-march=armv8-a+fp+simd+crypto+crc". These flags are required for some ARM platforms that do
-@@ -468,6 +472,18 @@
+@@ -468,6 +472,17 @@
  # don't generally produce global targets. To guarantee all imported targets are 
  # global, this module is included at the project root level.
  
@@ -45,12 +45,11 @@
 +foreach(dependency IN ITEMS EXPAT yaml-cpp Imath pystring minizip-ng ZLIB)
 +    list(APPEND ${dependency}_CMAKE_ARGS ${ocio_dependency_cmake_args})
 +endforeach()
-+list(APPEND Imath_CMAKE_ARGS "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=${CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE}")
 +
  include(FindExtPackages)
  
  
-@@ -555,3 +571,51 @@
+@@ -555,3 +570,55 @@
      FILES "${OCIO_PROJECT_CONFIG}" "${OCIO_VERSION_CONFIG}"
      DESTINATION "${OCIO_CONFIG_INSTALL_DIR}"
  )
@@ -63,7 +62,11 @@
 +
 +ocio_add_dependency_notice(expat_install expat/COPYING)
 +ocio_add_dependency_notice(yaml-cpp_install LICENSE)
-+ocio_add_dependency_notice(imath_install LICENSE.md)
++if(TARGET imath_install)
++    ocio_add_dependency_notice(imath_install LICENSE.md)
++else()
++    list(APPEND ocio_dependency_licenses "\"${Imath_DIR}/../../../LICENSE.md\"")
++endif()
 +ocio_add_dependency_notice(pystring_install LICENSE)
 +ocio_add_dependency_notice(minizip-ng_install LICENSE)
 +ocio_add_dependency_notice(ZLIB_install LICENSE)
@@ -115,7 +118,20 @@
  
  # yaml-cpp
  # https://github.com/jbeder/yaml-cpp
-@@ -102,8 +102,8 @@
+@@ -76,6 +76,11 @@
+ # Imath
+ # https://github.com/AcademySoftwareFoundation/Imath
+-ocio_handle_dependency(  Imath REQUIRED ALLOW_INSTALL
++if(ANDROID OR IOS)
++    set(imath_options ALLOW_INSTALL)
++else()
++    set(imath_options PREFER_CONFIG)
++endif()
++ocio_handle_dependency(  Imath REQUIRED ${imath_options}
+                          MIN_VERSION 3.1.1
+                          RECOMMENDED_VERSION 3.2.3
+                          RECOMMENDED_VERSION_REASON "Latest version tested with OCIO")
+@@ -102,8 +107,8 @@
  # See https://github.com/madler/zlib/releases/tag/v1.2.13
  ocio_handle_dependency(  ZLIB REQUIRED ALLOW_INSTALL
                           MIN_VERSION 1.2.13         # CVE fixes
