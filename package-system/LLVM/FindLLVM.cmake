@@ -20,7 +20,7 @@ block(PROPAGATE
     set(CMAKE_MAP_IMPORTED_CONFIG_RELEASE RELEASE)
     set(CMAKE_MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE)
 
-    # A separate Debug installation supplies the matching CRT and libraries.
+    # Windows supplies Debug libraries for the debug CRT. All tools use Release.
     file(REAL_PATH "${CMAKE_CURRENT_LIST_DIR}/LLVM" prefix)
     set(debug_exports "")
     if(IS_DIRECTORY "${prefix}/Release")
@@ -28,7 +28,7 @@ block(PROPAGATE
         string(APPEND prefix "/Release")
         set(debug_exports llvm/LLVMExports-debug.cmake clang/ClangTargets-debug.cmake lld/LLDTargets-debug.cmake)
         list(TRANSFORM debug_exports PREPEND "${debug_prefix}/lib/cmake/")
-        set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG DEBUG)
+        set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG DEBUG RELEASE)
     endif()
 
     set(LLVM_DIR "${prefix}/lib/cmake/llvm")
@@ -161,15 +161,12 @@ block(PROPAGATE
         endforeach()
 
         # These drivers select their mode from argv[0] and have no upstream CMake target.
-        get_target_property(configs clang IMPORTED_CONFIGURATIONS)
         foreach(driver IN LISTS drivers)
             add_executable(3rdParty::LLVM::${driver} IMPORTED GLOBAL)
-            set_property(TARGET 3rdParty::LLVM::${driver} PROPERTY IMPORTED_CONFIGURATIONS "${configs}")
-            foreach(config IN LISTS configs)
-                get_target_property(path clang IMPORTED_LOCATION_${config})
-                cmake_path(REPLACE_FILENAME path "${driver}${CMAKE_EXECUTABLE_SUFFIX}")
-                set_property(TARGET 3rdParty::LLVM::${driver} PROPERTY IMPORTED_LOCATION_${config} "${path}")
-            endforeach()
+            set_target_properties(3rdParty::LLVM::${driver} PROPERTIES
+                IMPORTED_CONFIGURATIONS RELEASE
+                IMPORTED_LOCATION_RELEASE "${LLVM_TOOLS_BINARY_DIR}/${driver}${CMAKE_EXECUTABLE_SUFFIX}"
+            )
         endforeach()
     endif()
 endblock()

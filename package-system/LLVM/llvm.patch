@@ -1,18 +1,23 @@
 --- a/llvm/CMakeLists.txt
 +++ b/llvm/CMakeLists.txt
-@@ -78,6 +78,11 @@
+@@ -78,6 +78,16 @@
    VERSION ${LLVM_VERSION_MAJOR}.${LLVM_VERSION_MINOR}.${LLVM_VERSION_PATCH}
    LANGUAGES C CXX ASM)
 
 +# Keep the Windows SDKs separate because their CRTs differ and filenames overlap.
 +if(WIN32)
++  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
++    # Release is installed first. Reuse its generators for the Debug libraries.
++    set(LLVM_TABLEGEN "${CMAKE_INSTALL_PREFIX}/Release/bin/llvm-tblgen.exe" CACHE FILEPATH "")
++    set(CLANG_TABLEGEN "${CMAKE_INSTALL_PREFIX}/Release/bin/clang-tblgen.exe" CACHE FILEPATH "")
++  endif()
 +  string(APPEND CMAKE_INSTALL_PREFIX "/${CMAKE_BUILD_TYPE}")
 +endif()
 +
  if (NOT DEFINED CMAKE_INSTALL_LIBDIR AND DEFINED LLVM_LIBDIR_SUFFIX)
    # Must go before `include(GNUInstallDirs)`.
    set(CMAKE_INSTALL_LIBDIR "lib${LLVM_LIBDIR_SUFFIX}")
-@@ -717,6 +722,8 @@
+@@ -717,6 +727,8 @@
    ${LLVM_ENABLE_Z3_SOLVER_DEFAULT}
  )
 
@@ -21,7 +26,7 @@
  if (LLVM_ENABLE_Z3_SOLVER)
    find_package(Z3 4.8.9)
 
-@@ -1407,6 +1414,9 @@
+@@ -1407,6 +1419,9 @@
    umbrella_lit_testsuite_begin(check-all)
  endif()
 
@@ -31,7 +36,7 @@
  # Put this before tblgen. Else we have a circular dependence.
  add_subdirectory(lib/Demangle)
  add_subdirectory(lib/Support)
-@@ -1579,12 +1589,52 @@
+@@ -1579,12 +1594,53 @@
      list(REMOVE_DUPLICATES LLVM_LIBS)
      foreach(lib ${LLVM_LIBS})
        add_dependencies(llvm-libraries ${lib})
@@ -51,7 +56,8 @@
 +    get_property(targets GLOBAL PROPERTY ${project}_EXPORTS)
 +    foreach(target IN LISTS targets)
 +      get_target_property(type ${target} TYPE)
-+      if(NOT type MATCHES "^(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)$")
++      if(NOT type MATCHES "^(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)$"
++          OR (type STREQUAL "EXECUTABLE" AND NOT LLVM_BUILD_TOOLS))
 +        continue()
 +      endif()
 +
@@ -108,6 +114,19 @@
          RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
          COMPONENT ${name})
 
+--- a/clang-tools-extra/CMakeLists.txt
++++ b/clang-tools-extra/CMakeLists.txt
+@@ -19,7 +19,9 @@
+
+ add_subdirectory(clang-apply-replacements)
+ add_subdirectory(clang-reorder-fields)
+-add_subdirectory(modularize)
++if(CLANG_BUILD_TOOLS)
++  add_subdirectory(modularize)
++endif()
+ add_subdirectory(clang-tidy)
+
+ add_subdirectory(clang-change-namespace)
 --- a/clang-tools-extra/clang-tidy/tool/CMakeLists.txt
 +++ b/clang-tools-extra/clang-tidy/tool/CMakeLists.txt
 @@ -30,6 +30,15 @@
@@ -302,7 +321,15 @@
        if(in_llvm_libs)
          set(umbrella UMBRELLA llvm-libraries)
        else()
-@@ -2587,7 +2590,12 @@
+@@ -2433,4 +2436,7 @@
+ function(llvm_install_symlink project name dest)
++  if(NOT ${project}_BUILD_TOOLS)
++    return()
++  endif()
+   get_property(LLVM_DRIVER_TOOLS GLOBAL PROPERTY LLVM_DRIVER_TOOLS)
+   if(LLVM_TOOL_LLVM_DRIVER_BUILD
+      AND ${dest} IN_LIST LLVM_DRIVER_TOOLS
+@@ -2587,7 +2593,12 @@
        if(NOT CMAKE_STRIP)
          set(CMAKE_STRIP xcrun strip)
        endif()
