@@ -85,11 +85,20 @@
                     "-DCMAKE_BUILD_TYPE=Debug",
                     "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW",
                     "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded",
+                    "-DLLVM_BUILD_TOOLS=OFF",
+                    "-DLLVM_BUILD_UTILS=OFF",
+                    "-DCLANG_BUILD_TOOLS=OFF",
+                    "-DLLD_BUILD_TOOLS=OFF",
                     "-DLLVM_BUILD_LLVM_C_DYLIB=OFF",
                     "-DLLVM_LINK_LLVM_DYLIB=OFF",
                     "-DCLANG_LINK_CLANG_DYLIB=OFF",
-                    "-DCLANG_TIDY_EXPORT_SYMBOLS_FOR_PLUGINS=ON",
                     "-DLLVM_ENABLE_PLUGINS=OFF"
+                ],
+                "cmake_build_args_debug": [
+                    "--target",
+                    "llvm-libraries",
+                    "clang-libraries",
+                    "lld-libraries"
                 ],
                 "custom_test_cmd": [
                     "cmake",

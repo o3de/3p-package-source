@@ -8,16 +8,12 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-set(expected_mode Release)
-if(CMAKE_HOST_WIN32 AND config STREQUAL "Debug")
-    set(expected_mode Debug)
-endif()
 execute_process(
     COMMAND "${tool}" --build-mode
     OUTPUT_VARIABLE build_mode OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY
 )
-if(NOT build_mode STREQUAL expected_mode)
-    message(FATAL_ERROR "The ${config} consumer selected an LLVM binary built in ${build_mode}. Expected ${expected_mode}.")
+if(NOT build_mode STREQUAL "Release")
+    message(FATAL_ERROR "The ${config} consumer selected an LLVM tool built in ${build_mode}. Expected Release.")
 endif()
 
 if(CMAKE_HOST_WIN32)
@@ -37,7 +33,7 @@ endif()
 
 cmake_path(GET tool PARENT_PATH bin)
 if(CMAKE_HOST_WIN32)
-    file(GLOB libraries "${bin}/*.dll")
+    file(GLOB libraries "${library_dir}/*.dll")
 elseif(CMAKE_HOST_APPLE)
     file(GLOB libraries "${bin}/../lib/*.dylib")
 else()
@@ -62,13 +58,14 @@ foreach(binary IN ITEMS "${tool}" ${libraries})
     endif()
 
     if(CMAKE_HOST_WIN32)
+        cmake_path(GET binary PARENT_PATH pdb_dir)
         cmake_path(GET binary STEM LAST_ONLY stem)
         execute_process(
             COMMAND "${readobj}" --coff-debug-directory "${binary}"
             OUTPUT_VARIABLE directory COMMAND_ERROR_IS_FATAL ANY
         )
         execute_process(
-            COMMAND "${bin}/llvm-pdbutil.exe" dump -summary "${bin}/${stem}.pdb"
+            COMMAND "${bin}/llvm-pdbutil.exe" dump -summary "${pdb_dir}/${stem}.pdb"
             OUTPUT_VARIABLE summary COMMAND_ERROR_IS_FATAL ANY
         )
         string(REGEX MATCH "GUID: [{][0-9A-Fa-f-]+[}]" guid "${directory}")

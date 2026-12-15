@@ -36,6 +36,19 @@ find_package(LLVM MODULE REQUIRED COMPONENTS
     LLVMCore LLVMWindowsManifest clangTooling clangStaticAnalyzerFrontend lldELF
 )
 
+if(WIN32)
+    file(GLOB debug_tools "${LLVM_PACKAGE_ROOT}/LLVM/Debug/bin/*.exe")
+    if(debug_tools)
+        message(FATAL_ERROR "Unexpected Debug executables: ${debug_tools}")
+    endif()
+    foreach(target IN ITEMS LLVMCore clangTooling clangTidyMain clangStaticAnalyzerFrontend lldELF libclang)
+        get_target_property(location ${target} IMPORTED_LOCATION_DEBUG)
+        if(NOT location)
+            message(FATAL_ERROR "Missing Debug library for ${target}.")
+        endif()
+    endforeach()
+endif()
+
 # Shared SDKs resolve component names through the dylibs without shipping duplicate archives.
 get_target_property(llvm_type 3rdParty::LLVM TYPE)
 if(llvm_type STREQUAL "SHARED_LIBRARY")
@@ -89,6 +102,12 @@ add_test(
     COMMAND 3rdParty::LLVM::clang-tidy "--load=$<TARGET_FILE:package-tidy-plugin>" ${tidy_test_options}
 )
 set_tests_properties(loaded-tidy-check PROPERTIES PASS_REGULAR_EXPRESSION "O3DE LLVM package check")
+if(MSVC)
+    # A loadable plugin must match the Release clang-tidy host's CRT.
+    # The linked check above exercises the same module with the debug CRT.
+    set_property(TARGET package-tidy-plugin PROPERTY EXCLUDE_FROM_ALL "$<CONFIG:Debug>")
+    set_tests_properties(loaded-tidy-check PROPERTIES DISABLED "$<CONFIG:Debug>")
+endif()
 
 add_test(
     NAME analyzer-checks
@@ -133,6 +152,7 @@ add_test(
     COMMAND "${CMAKE_COMMAND}"
     "-Dtool=$<TARGET_FILE:3rdParty::LLVM::llvm-config>"
     "-Dreadobj=$<TARGET_FILE:3rdParty::LLVM::llvm-readobj>"
+    "-Dlibrary_dir=$<TARGET_FILE_DIR:libclang>"
     "-Dconfig=$<CONFIG>"
     "-Dconsumer=$<TARGET_FILE:package-tooling>"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckSymbols.cmake"
