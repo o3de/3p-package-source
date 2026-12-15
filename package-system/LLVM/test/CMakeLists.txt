@@ -12,6 +12,11 @@ project(LLVMConsumer LANGUAGES C CXX)
 enable_testing()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(MSVC)
+    add_link_options(/INCREMENTAL:NO)
+endif()
+
 list(PREPEND CMAKE_MODULE_PATH "${LLVM_PACKAGE_ROOT}")
 
 # Exercise discovery from separate consumers with their own settings.
