@@ -296,7 +296,27 @@ jobs:
                                 libxkbfile-dev patchelf libharfbuzz0b libsm6 libice6 \
                                 libwayland-cursor0 libwayland-egl1
 
+    - name: Setup dev drive
+      if: runner.os == 'Windows' && runner.environment == 'github-hosted'
+      uses: samypr100/setup-dev-drive@b9079d2711b01ed39de859c79c96484bfd80e078 # v3.4.1
+      with:
+        drive-size: 130GB
+        drive-format: NTFS
+        drive-path: D:/dev_drive.vhdx
+        workspace-copy: true
+
+    - name: Setup temporary files on the dev drive
+      if: env.DEV_DRIVE_WORKSPACE
+      shell: pwsh
+      run: |
+        $temp = "$env:DEV_DRIVE\temp"
+        New-Item -ItemType Directory -Path $temp -Force
+        "TEMP=$temp" >> $env:GITHUB_ENV
+        "TMP=$temp" >> $env:GITHUB_ENV
+        Get-PSDrive -PSProvider FileSystem
+
     - name: Run build command
+      working-directory: ${{ env.DEV_DRIVE_WORKSPACE || github.workspace }}
       env:
         CMAKE_GENERATOR: Ninja # ccache/sccache cannot be used as the compiler launcher under cmake if the generator is MSBuild
         CMAKE_POLICY_VERSION_MINIMUM: 3.5  # Prevent CMake Error at CMakeLists.txt:5 (cmake_minimum_required):
@@ -305,11 +325,16 @@ jobs:
       run: |
         python3 source/Scripts/packaging/package.py build ${{ matrix.package }}
           
+    - name: Check disk space after Windows build
+      if: always() && env.DEV_DRIVE_WORKSPACE
+      shell: pwsh
+      run: Get-PSDrive -PSProvider FileSystem
+
     - name: Upload packages
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.package }}
-        path: source/packages/*
+        path: ${{ env.DEV_DRIVE_WORKSPACE || github.workspace }}/source/packages/*
 
   validate-packages:
     if: needs.detect-changes.outputs.matrix != '{"include":[]}'
