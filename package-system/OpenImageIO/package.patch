@@ -923,3 +923,13 @@
 +
      // Special names for shadow maps
      char* s = NULL;
+diff --git a/src/targa.imageio/targainput.cpp b/src/targa.imageio/targainput.cpp
+index 252b592..462c55e 100644
+--- a/src/targa.imageio/targainput.cpp
++++ b/src/targa.imageio/targainput.cpp
+@@ -235,2 +235,5 @@ TGAInput::open(const std::string& name, ImageSpec& newspec)
+     m_alpha_type = TGA_ALPHA_NONE;
++    if ((m_tga.type == TYPE_PALETTED || m_tga.type == TYPE_PALETTED_RLE)
++        && m_tga.cmap_size == 32)
++        m_alpha_type = TGA_ALPHA_USEFUL;
+     if (((m_tga.type == TYPE_RGB || m_tga.type == TYPE_RGB_RLE)
