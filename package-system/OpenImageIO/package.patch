@@ -906,3 +906,20 @@
 -    _bin_dir = os.path.join(_here, "bin")
 +    _bin_dir = os.path.dirname(_here)
      if os.path.exists(_bin_dir):
+--- a/src/tiff.imageio/tiffinput.cpp
++++ b/src/tiff.imageio/tiffinput.cpp
+@@ -1485,2 +1485,14 @@
++    constexpr int model_pixel_scale = 33550;
++    const auto* field = find_field(model_pixel_scale, TIFF_DOUBLE);
++    if (field && TIFFFieldPassCount(field)
++        && TIFFFieldReadCount(field) == TIFF_VARIABLE2) {
++        uint32_t count = 0;
++        double* scale  = nullptr;
++        if (TIFFGetField(m_tif, model_pixel_scale, &count, &scale) && scale
++            && count == 3)
++            m_spec.attribute("tiff:ModelPixelScale", TypeDesc(TypeDesc::DOUBLE, 3),
++                             make_span(scale, count));
++    }
++
+     // Special names for shadow maps
+     char* s = NULL;

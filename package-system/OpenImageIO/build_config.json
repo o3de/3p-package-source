@@ -3,7 +3,7 @@
     "git_tag": "v3.2.3.0",
     "git_commit": "3b65ccf4fcc1290e0c7d4088a1999491f2408fa5",
     "package_name": "OpenImageIO",
-    "package_version": "3.2.3.0-rev1",
+    "package_version": "3.2.3.0-rev2",
     "package_url": "https://openimageio.org",
     "package_license": "Custom",
     "package_license_file": "LICENSE.md",
