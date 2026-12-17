@@ -47,10 +47,11 @@ The following keys can exist at the root level or the target-platform level:
 * git_commit            : (optional) A specific git commit to check out. This is useful for upstream repos that do not tag their releases.
 
 * src_package_url       : The download URI to retrieve the source package compressed tar from
-* src_package_sha1      : The sha1 fingerprint of the downloaded source package compressed tar for verification
+* src_package_sha1     : The SHA-1 fingerprint of the source archive
+* src_package_sha256   : The SHA-256 fingerprint of the source archive
 * src_package_strip_top_level : (optional) Extract a tar source package directly into the source folder by stripping its single top-level directory. Defaults to false.
 
-** Note: Either both git_url + git_tag/git_commit OR src_package_url + src_package_sha1 must be supplied, but not both
+** Note: Use git_url + git_tag/git_commit or src_package_url + one source archive fingerprint.
 
 * package_version       : (required) The string to describe the package version. This string is used to build the full package name.
                           This can be uniform for all platforms or can be set for a specific platform
@@ -281,6 +282,7 @@ class PackageInfo(object):
         self.git_tag = _get_value("git_tag", required=False)
         self.src_package_url = _get_value("src_package_url", required=False)
         self.src_package_sha1 = _get_value("src_package_sha1", required=False)
+        self.src_package_sha256 = _get_value("src_package_sha256", required=False)
         self.src_package_strip_top_level = _get_value("src_package_strip_top_level", required=False, default=False)
 
         if not self.git_url and not self.src_package_url:
@@ -290,8 +292,8 @@ class PackageInfo(object):
 
         if self.git_url and not self.git_tag:
             raise BuildError(f"Missing 'git_tag' entry for the git repo  {self.git_url} in the build config.")
-        if self.src_package_url and not self.src_package_sha1:
-            raise BuildError(f"Missing 'src_package_sha1' entry for the source package at  {self.src_package_url} in the build config.")
+        if self.src_package_url and bool(self.src_package_sha1) == bool(self.src_package_sha256):
+            raise BuildError("A source archive requires exactly one of 'src_package_sha1' or 'src_package_sha256'.")
         if type(self.src_package_strip_top_level) is not bool:
             raise BuildError("Invalid build config. 'src_package_strip_top_level' must be a boolean.")
 
@@ -664,8 +666,8 @@ class BuildInfo(object):
         elif self.package_info.src_package_url:
 
             downloaded_package_file = download_and_verify(src_url=self.package_info.src_package_url,
-                                                          src_zip_hash=self.package_info.src_package_sha1,
-                                                          src_zip_hash_algorithm="sha1",
+                                                          src_zip_hash=self.package_info.src_package_sha256 or self.package_info.src_package_sha1,
+                                                          src_zip_hash_algorithm="sha256" if self.package_info.src_package_sha256 else "sha1",
                                                           target_folder=self.base_temp_folder)
             extracted_package_path = extract_package(src_package_file=downloaded_package_file,
                                                      target_folder=self.src_folder.resolve(),
@@ -979,6 +981,12 @@ class BuildInfo(object):
 
         return custom_env
 
+    def run_custom_command(self, args, env):
+        # Invoke python directly so interpreter and argument paths can contain spaces on Windows.
+        use_shell = args[0] != '{python}'
+        command = shlex.join(args).format(python=sys.executable) if use_shell else [sys.executable, *args[1:]]
+        subprocess.run(command, shell=use_shell, cwd=self.base_folder, env=env, check=True)
+
     def build_and_install_custom(self):
         """
         Build and install from source using custom commands defined by 'custom_build_cmd' and 'custom_install_cmd'
@@ -989,18 +997,10 @@ class BuildInfo(object):
         env_to_use = self.create_custom_env()
         custom_build_cmds = self.platform_config.get('custom_build_cmd', [])
         if custom_build_cmds:
-
-            # Construct the custom build command to execute
-            full_custom_build_cmd = shlex.join(custom_build_cmds).format(python=sys.executable)
-
-            print(f"Executing command with working directory: {self.base_folder}")
-            call_result = subprocess.run(full_custom_build_cmd,
-                                         shell=True,
-                                         capture_output=False,
-                                         cwd=str(self.base_folder),
-                                         env=env_to_use)
-            if call_result.returncode != 0:
-                raise BuildError(f"Error executing custom build command {full_custom_build_cmd}")
+            try:
+                self.run_custom_command(custom_build_cmds, env_to_use)
+            except subprocess.CalledProcessError as error:
+                raise BuildError(f"Error executing custom build command: {error}") from error
 
         custom_install_cmds = self.platform_config.get('custom_install_cmd', [])
 
@@ -1208,18 +1208,13 @@ class BuildInfo(object):
             print(f"\n\nNo tests defined, skipping test phase.")
             return
 
-        # Construct the custom build command to execute
-        full_custom_test_cmd = shlex.join(custom_test_cmd).format(python=sys.executable)
         print(f"\n\nRunning custom test with working directory {str(self.base_folder)}")
-        call_result = subprocess.run(full_custom_test_cmd,
-                                    shell=True,
-                                    capture_output=False,
-                                    cwd=str(self.base_folder),
-                                    env=self.create_custom_env())
-        if call_result.returncode != 0:
-            raise BuildError(f"Error executing custom test command {custom_test_cmd}")
+        try:
+            self.run_custom_command(custom_test_cmd, self.create_custom_env())
+        except subprocess.CalledProcessError as error:
+            raise BuildError(f"Error executing custom test command: {error}") from error
 
-        print(f"\n... Tests OK!")
+        print("\n... Tests OK!")
 
     def execute(self):
         """
