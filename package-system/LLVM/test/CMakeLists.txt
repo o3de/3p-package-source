@@ -24,7 +24,7 @@ block()
     set(module_path "${CMAKE_MODULE_PATH}")
     set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
     set(CMAKE_MAP_IMPORTED_CONFIG_PROFILE Profile)
-    find_package(LLVM 23.1.7 EXACT MODULE REQUIRED COMPONENTS ClangTooling ClangTidy ClangTidyMain StaticAnalyzer LibClang)
+    find_package(LLVM 23.1.8 EXACT MODULE REQUIRED COMPONENTS ClangTooling ClangTidy ClangTidyMain StaticAnalyzer LibClang)
     if(NOT CMAKE_MODULE_PATH STREQUAL module_path OR NOT CMAKE_MSVC_RUNTIME_LIBRARY STREQUAL "MultiThreadedDLL"
         OR NOT CMAKE_MAP_IMPORTED_CONFIG_PROFILE STREQUAL "Profile")
         message(FATAL_ERROR "LLVM discovery changed the consumer's CMake settings.")
