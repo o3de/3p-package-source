@@ -16,7 +16,7 @@
 # HOW IT WORKS:
 # * Downloads https://github.com/gregneagle/relocatable-python.git (Apache 2.0 License)
 # * applies the above with open3d_patch.patch (See contents of that patch).
-# * Fetches python from the official python repository
+# * Uses the Python source and OpenSSL package prepared by the package builder.
 # * patches python with open3d_python.patch to shortcut the package building process (we don't need)
 #   a full installer, just the framework.
 # * Creates an isolated virtual environment for the build helpers.
@@ -26,7 +26,7 @@
 # * Replaces the 'identifier' of the main python dylib to be relative to current dir.
 # * Deploys the finished framework to a the package layout folder using rsync.
 # * Copies the license files inside python to the package layout folder
-# * Copies the other package system file (json and cmake) to the pacakge layout folder.
+# * Copies the CMake configuration files. The package builder supplies the remaining metadata.
 # * Signs every Mach-O file, using ad-hoc signing by default or a configured Developer ID.
 #
 # The result is a 'package' subfolder containing the package files such as PackageInfo.json
@@ -38,25 +38,21 @@ set -euo pipefail
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$SCRIPT_DIR"
 
-if [ -n "${TEMP_FOLDER:-}" ] && [ -n "${TARGET_INSTALL_ROOT:-}" ] && [ -n "${PACKAGE_ROOT:-}" ]; then
-    USING_PACKAGE_BUILDER=1
-    WORK_DIR="$TEMP_FOLDER/darwin-arm64-build"
-    PYTHON_SRC_DIR="$TEMP_FOLDER/src"
-    PACKAGE_OUTPUT_DIR="$TARGET_INSTALL_ROOT"
-    PACKAGE_LAYOUT_DIR="$PACKAGE_ROOT"
-    DOWNLOADED_OPENSSL_PACKAGE="${DOWNLOADED_PACKAGE_FOLDERS:-}"
-    DOWNLOADED_OPENSSL_PACKAGE="${DOWNLOADED_OPENSSL_PACKAGE%%;*}"
-    DEFAULT_OPENSSL_ROOT="$DOWNLOADED_OPENSSL_PACKAGE/OpenSSL"
-else
-    USING_PACKAGE_BUILDER=0
-    WORK_DIR="$SCRIPT_DIR/temp"
-    PYTHON_SRC_DIR="$WORK_DIR/cpython"
-    PACKAGE_LAYOUT_DIR="$SCRIPT_DIR/package"
-    PACKAGE_OUTPUT_DIR="$PACKAGE_LAYOUT_DIR/python"
-    DEFAULT_OPENSSL_ROOT="$SCRIPT_DIR/../../OpenSSL/temp/OpenSSL-mac-arm64/OpenSSL"
+# Direct runs use the same builder as CI. It calls this script with TARGET_INSTALL_ROOT set.
+if [ -z "${TARGET_INSTALL_ROOT:-}" ]; then
+    python3 ../../../Scripts/extras/pull_and_build_from_git.py .. --platform-name mac-a64 --clean \
+        --build-path "$SCRIPT_DIR/temp" --package-root "$SCRIPT_DIR/temp"
+    rm -rf "$SCRIPT_DIR/package"
+    mv "$SCRIPT_DIR/temp/python-mac-a64" "$SCRIPT_DIR/package"
+    echo "Package created in $SCRIPT_DIR/package"
+    exit 0
 fi
 
-O3DE_OPENSSL_ROOT="${O3DE_OPENSSL_ROOT:-$DEFAULT_OPENSSL_ROOT}"
+WORK_DIR="$TEMP_FOLDER/darwin-arm64-build"
+PYTHON_SRC_DIR="$TEMP_FOLDER/src"
+PACKAGE_OUTPUT_DIR="$TARGET_INSTALL_ROOT"
+PACKAGE_LAYOUT_DIR="$PACKAGE_ROOT"
+O3DE_OPENSSL_ROOT="${O3DE_OPENSSL_ROOT:-${DOWNLOADED_PACKAGE_FOLDERS%%;*}/OpenSSL}"
 for REQUIRED_OPENSSL_FILE in \
     "$O3DE_OPENSSL_ROOT/include/openssl/ssl.h" \
     "$O3DE_OPENSSL_ROOT/lib/libcrypto.a" \
@@ -64,7 +60,7 @@ for REQUIRED_OPENSSL_FILE in \
     "$O3DE_OPENSSL_ROOT/LICENSE.txt"; do
     if [ ! -f "$REQUIRED_OPENSSL_FILE" ]; then
         echo "Missing prebuilt O3DE OpenSSL file: $REQUIRED_OPENSSL_FILE"
-        echo "Build the macOS ARM OpenSSL package first or set O3DE_OPENSSL_ROOT."
+        echo "Use the package builder to download OpenSSL or set O3DE_OPENSSL_ROOT."
         exit 1
     fi
 done
@@ -79,33 +75,11 @@ echo "   - XCODE and xcode command line tools installed: xcode-select --install"
 echo "   - python3 installed and in PATH."
 echo ""
 
-echo "--------------- Clearing any previous package folder ----------------"
-echo ""
-if [ "$USING_PACKAGE_BUILDER" -eq 0 ]; then
-    rm -rf "$PACKAGE_LAYOUT_DIR"
-fi
-rm -rf "$PACKAGE_OUTPUT_DIR"
-mkdir -p "$PACKAGE_OUTPUT_DIR"
-
-echo ""
 echo "--------------- Clearing any previous temp folder ----------------"
 echo ""
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
-if [ "$USING_PACKAGE_BUILDER" -eq 0 ]; then
-    echo ""
-    echo "---------------- Cloning python from git ----------------"
-    echo ""
-    git clone https://github.com/python/cpython.git --branch "v3.15.2" --depth 1 "$PYTHON_SRC_DIR"
-    retVal=$?
-    if [ $retVal -ne 0 ]; then
-        echo "Error cloning python from https://github.com/python/cpython.git"
-        exit $retVal
-    fi
-fi
-
-echo ""
 echo ""
 echo "---------------- Cloning relocatable-python from git ----------------"
 echo ""
@@ -171,7 +145,7 @@ cd Mac
 cd BuildScript
 
 # the following env vars get around a problem compiling tcl/tk
-ac_cv_header_libintl_h=no ac_cv_lib_intl_textdomain=no tcl_cv_strtod_buggy=1 ac_cv_func_strtod=yes SDK_TOOLS_BIN="$VENV_BIN_DIR" "$VENV_BIN_DIR/python3" ./build-installer.py --universal-archs=arm64 --build-dir "$WORK_DIR/python_build" --third-party="$WORK_DIR/downloaded_packages" --dep-target=13.0
+ac_cv_header_libintl_h=no ac_cv_lib_intl_textdomain=no tcl_cv_strtod_buggy=1 ac_cv_func_strtod=yes SDK_TOOLS_BIN="$VENV_BIN_DIR" "$VENV_BIN_DIR/python3" ./build-installer.py --universal-archs=arm64 --build-dir "$WORK_DIR/python_build" --third-party="$WORK_DIR/downloaded_packages" --dep-target=15.0
 retVal=$?
 if [ $retVal -ne 0 ]; then
     echo "Could not build python!"
@@ -195,8 +169,8 @@ cd "$RELOC_SRC_DIR"
 echo ""
 echo "---------------- Altering the produced framework folder to be relocatable ----------------"
 echo ""
-echo "$VENV_BIN_DIR/python3 ./make_relocatable_python_framework.py --no-unsign --python-version 3.15.2 --use-existing-framework $FRAMEWORK_OUTPUT_FOLDER/Python.framework"
-"$VENV_BIN_DIR/python3" ./make_relocatable_python_framework.py --no-unsign --python-version 3.15.2 --use-existing-framework "$FRAMEWORK_OUTPUT_FOLDER/Python.framework"
+echo "$VENV_BIN_DIR/python3 ./make_relocatable_python_framework.py --no-unsign --python-version 3.15.3 --use-existing-framework $FRAMEWORK_OUTPUT_FOLDER/Python.framework"
+"$VENV_BIN_DIR/python3" ./make_relocatable_python_framework.py --no-unsign --python-version 3.15.3 --use-existing-framework "$FRAMEWORK_OUTPUT_FOLDER/Python.framework"
 retVal=$?
 if [ $retVal -ne 0 ]; then
     echo "Could not make python relocatable!"
@@ -232,12 +206,8 @@ echo ""
 cd "$PACKAGE_OUTPUT_DIR"
 cp "$PACKAGE_OUTPUT_DIR/Python.framework/Versions/3.15/lib/python3.15/LICENSE.txt" ./LICENSE
 cp "$O3DE_OPENSSL_ROOT/LICENSE.txt" ./LICENSE.OPENSSL
-tar -xOf "$WORK_DIR/downloaded_packages/zstd-1.5.7.tar.gz" zstd-1.5.7/LICENSE > ./LICENSE.ZSTD
+tar -xOf "$WORK_DIR/downloaded_packages/zstd-1.6.0.tar.gz" zstd-1.6.0/LICENSE > ./LICENSE.ZSTD
 cp "$SCRIPT_DIR/python-config.cmake" "$SCRIPT_DIR/../python-config-version.cmake" "$PACKAGE_LAYOUT_DIR"
-if [ "$USING_PACKAGE_BUILDER" -eq 0 ]; then
-    cp "$SCRIPT_DIR/PackageInfo.json" "$PACKAGE_LAYOUT_DIR"
-    cp "$SCRIPT_DIR/../FindPython.cmake" "$PACKAGE_LAYOUT_DIR"
-fi
 
 echo ""
 echo "---------------- Precompiling Python sources before sealing the framework ----------------"

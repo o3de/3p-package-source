@@ -200,23 +200,16 @@ jobs:
         remove-codeql: true
         remove-docker-images: true
       
-    - name: Checkout 3P source repo
+    - name: Checkout
       uses: actions/checkout@v4
       with:
         path: source
         fetch-depth: 0
-    
-    - name: Checkout 3P scripts repo
-      uses: actions/checkout@v4
-      with:
-        repository: o3de/3p-package-scripts
-        path: scripts
 
     - name: Update python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v7
       with:
         python-version: '3.10'
-        cache: 'pip'
     
     - name: Install python dependancies
       run: |
