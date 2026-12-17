@@ -6,10 +6,14 @@
 #
 
 from common import CommonUtils
+from pack_package import PackageUpFolder
+import hashlib
+import lzma
 import tempfile
 import os
 import tarfile
 import pytest
+from unittest.mock import patch
 
 def test_FullyValidatePackage_nonexistent_returns_false():
     assert not CommonUtils.FullyValidatePackage("nonexistent", "none")
@@ -17,6 +21,25 @@ def test_FullyValidatePackage_nonexistent_returns_false():
 def test_commonutils_ComputeHashOfFile_nonexistent_file_errors():
     with pytest.raises(FileNotFoundError):
         CommonUtils.ComputeHashOfFile("nothing")
+
+@pytest.mark.parametrize("preset, expected", [("", lzma.PRESET_EXTREME | 9), ("1", 1)])
+def test_package_xz_preset(tmp_path, monkeypatch, preset, expected):
+    monkeypatch.setenv("PACKAGE_XZ_PRESET", preset)
+    monkeypatch.setattr(CommonUtils, "spdx_license_list", {"licenses": [{"licenseId": "MIT"}]})
+    image = tmp_path / "image"
+    image.mkdir()
+    (image / "PackageInfo.json").write_text(
+        '{"PackageName":"sample","URL":"https://example.com","License":"MIT","LicenseFile":"LICENSE"}'
+    )
+    (image / "LICENSE").write_text("Test license")
+    payload = b"x" * (1024 * 1024) + b"last chunk"
+    (image / "library").write_bytes(payload)
+    output = tmp_path / "packages"
+    with patch("tarfile.open", wraps=tarfile.open) as opened:
+        assert PackageUpFolder(image, output)
+        assert opened.call_args_list[0].kwargs["preset"] == expected
+    manifest = (output / "sample.tar.xz.content.SHA256SUMS").read_text()
+    assert f"{hashlib.sha256(payload).hexdigest()} *library" in manifest
 
 def test_FullyValidatePackage_foldereExists_no_package_returns_false():
     with tempfile.TemporaryDirectory() as dir:
