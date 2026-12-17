@@ -23,6 +23,11 @@ foreach(component ${QT6_COMPONENTS})
     endif()
 endforeach()
 
+ly_add_target_files(TARGETS 3rdParty::Qt::Network::Plugins
+    FILES ${QT_PATH}/plugins/tls/libqopensslbackend.so
+    OUTPUT_SUBDIRECTORY tls
+)
+
 ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
     FILES ${QT_PATH}/plugins/iconengines/libqsvgicon.so
     OUTPUT_SUBDIRECTORY iconengines
@@ -33,7 +38,9 @@ ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
         ${QT_PATH}/plugins/imageformats/libqgif.so
         ${QT_PATH}/plugins/imageformats/libqicns.so
         ${QT_PATH}/plugins/imageformats/libqico.so
+        ${QT_PATH}/plugins/imageformats/libqjp2.so
         ${QT_PATH}/plugins/imageformats/libqjpeg.so
+        ${QT_PATH}/plugins/imageformats/libqmng.so
         ${QT_PATH}/plugins/imageformats/libqsvg.so
         ${QT_PATH}/plugins/imageformats/libqtga.so
         ${QT_PATH}/plugins/imageformats/libqtiff.so
