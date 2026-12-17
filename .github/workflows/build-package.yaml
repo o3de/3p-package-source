@@ -311,6 +311,9 @@ jobs:
       run: |
         $temp = "$env:DEV_DRIVE\temp"
         New-Item -ItemType Directory -Path $temp -Force
+        # Keep the archive and its full validation copy off the build volume.
+        "PACKAGE_output_folder=$env:GITHUB_WORKSPACE\source\packages" >> $env:GITHUB_ENV
+        "TMPDIR=$env:TEMP" >> $env:GITHUB_ENV
         "TEMP=$temp" >> $env:GITHUB_ENV
         "TMP=$temp" >> $env:GITHUB_ENV
         Get-PSDrive -PSProvider FileSystem
@@ -334,7 +337,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.package }}
-        path: ${{ env.DEV_DRIVE_WORKSPACE || github.workspace }}/source/packages/*
+        path: source/packages/*
 
   validate-packages:
     if: needs.detect-changes.outputs.matrix != '{"include":[]}'

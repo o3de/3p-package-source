@@ -21,6 +21,7 @@ from typing import List
 import platform
 
 from build_package import BuildPackage
+from common import CommonUtils
 
 HOST_PLATFORM = platform.system()
 HOST_ARCH = platform.machine()
@@ -168,7 +169,7 @@ def list_packages() -> int:
 
 def build_package(name: str) -> int:
     root_path = Path(__file__).parent.parent.parent
-    output_folder = root_path / "packages"
+    output_folder = root_path / CommonUtils.output_folder
     search_path = root_path
     return BuildPackage(name, output_folder, search_path)
 
