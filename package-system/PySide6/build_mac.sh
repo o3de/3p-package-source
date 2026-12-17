@@ -15,7 +15,7 @@ echo
 echo TEMP_FOLDER=$TEMP_FOLDER
 echo
 
-LOCAL_PYTHON_ROOT=$TEMP_FOLDER/python-3.15.2-rev1-mac-arm64/python/Python.framework/Versions/3.15
+LOCAL_PYTHON_ROOT=$TEMP_FOLDER/python-3.15.3-rev1-mac-a64/python/Python.framework/Versions/3.15
 
 cd "$TEMP_FOLDER"
 "$LOCAL_PYTHON_ROOT/bin/python3" -m venv --symlinks testenv
@@ -30,7 +30,7 @@ echo "Installing build dependencies"
 
 echo Building Pyside6
 
-export MACOSX_DEPLOYMENT_TARGET=14.4
+export MACOSX_DEPLOYMENT_TARGET=15.0
 export PATH="/usr/bin:$PATH"
 export CC=/usr/bin/clang
 export CXX=/usr/bin/clang++
@@ -38,8 +38,8 @@ export LLVM_INSTALL_DIR="$TEMP_FOLDER/libclang-release_20.1.3-based-macos-univer
 
 cd $TEMP_FOLDER/src
 $TEMP_FOLDER/testenv/bin/python3 setup.py install \
-    --qtpaths=$TEMP_FOLDER/qt-6.12.0-rev1-mac-arm64/qt/bin/qtpaths6 \
-    --macos-deployment-target=14.4 \
+    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev4-mac-arm64/qt/bin/qtpaths6 \
+    --macos-deployment-target="$MACOSX_DEPLOYMENT_TARGET" \
     --ignore-git \
     --parallel=8 \
     --build-type=all \

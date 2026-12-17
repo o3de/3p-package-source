@@ -5,19 +5,16 @@
 #
 #
 
-set(MY_NAME "pyside6")
+set(MY_NAME "PySide6")
 set(TARGET_WITH_NAMESPACE "3rdParty::${MY_NAME}")
 if (TARGET ${TARGET_WITH_NAMESPACE})
     return()
 endif()
 
-# Install the pyside6 site-packages into Python
 add_library(${TARGET_WITH_NAMESPACE} SHARED IMPORTED GLOBAL)
 
-set(PYSIDE_BASE_PATH ${CMAKE_CURRENT_LIST_DIR}/pyside6)
+set(PYSIDE_BASE_PATH ${CMAKE_CURRENT_LIST_DIR}/${MY_NAME})
 
-# In addition to the libraries, create a Pyside6::Tools library that handles the shiboken and pyside6-lupdate executables that are part
-# of the pyside6 package
 set(${MY_NAME}_BIN_DIR ${PYSIDE_BASE_PATH}/bin)
 set(${MY_NAME}_LIB_DIR ${PYSIDE_BASE_PATH}/lib)
 set(${MY_NAME}_INCLUDE_DIR ${PYSIDE_BASE_PATH}/include)
@@ -56,7 +53,7 @@ ly_target_include_system_directories(TARGET ${TARGET_WITH_NAMESPACE}
 
 if (PAL_PLATFORM_NAME STREQUAL "Windows")
     set_target_properties(${TARGET_WITH_NAMESPACE} PROPERTIES 
-        ${MY_NAME}_SHARE_DIR ${CMAKE_CURRENT_LIST_DIR}/pyside6/share
+        ${MY_NAME}_SHARE_DIR ${PYSIDE_BASE_PATH}/share
         IMPORTED_IMPLIB_DEBUG "${${MY_NAME}_LIB_DIR}/pyside6_d${CMAKE_STATIC_LIBRARY_SUFFIX}"
         IMPORTED_LOCATION_DEBUG "${${MY_NAME}_BIN_DIR}/pyside6_d${CMAKE_SHARED_LIBRARY_SUFFIX}"
         IMPORTED_IMPLIB "${${MY_NAME}_LIB_DIR}/pyside6.abi3${CMAKE_STATIC_LIBRARY_SUFFIX}"
@@ -67,7 +64,7 @@ if (PAL_PLATFORM_NAME STREQUAL "Windows")
     )
 elseif (PAL_PLATFORM_NAME STREQUAL "Linux" OR PAL_PLATFORM_NAME STREQUAL "Mac")
     set_target_properties(${TARGET_WITH_NAMESPACE} PROPERTIES 
-        ${MY_NAME}_SHARE_DIR ${CMAKE_CURRENT_LIST_DIR}/pyside6/share
+        ${MY_NAME}_SHARE_DIR ${PYSIDE_BASE_PATH}/share
         IMPORTED_LOCATION "${${MY_NAME}_LIB_DIR}/libpyside6.abi3${CMAKE_SHARED_LIBRARY_SUFFIX}"
     )   
 endif()
@@ -166,7 +163,7 @@ function(add_shiboken_project)
     # Reformat the generated files list to prepend the containing folder.
     list(TRANSFORM GENERATED_FILES PREPEND "${CMAKE_CURRENT_BINARY_DIR}/${add_shiboken_project_MODULE_NAME}/")
     
-    get_property(SHARE_DIR TARGET 3rdParty::pyside6 PROPERTY pyside6_SHARE_DIR)
+    get_property(SHARE_DIR TARGET 3rdParty::PySide6 PROPERTY PySide6_SHARE_DIR)
         
     # Allow AUTOMOC/AUTOUIC on generated files.
     if(POLICY CMP0071)
@@ -190,8 +187,8 @@ function(add_shiboken_project)
     # Custom shiboken command to generate wrapped files. Set the working directory to qt/bin so that shiboken can load necessary dlls.
     add_custom_command(
         OUTPUT ${GENERATED_FILES}
-        COMMAND 3rdParty::pyside6::ShibokenTool ${shiboken_options} ${add_shiboken_project_WRAPPED_HEADER} ${add_shiboken_project_TYPESYSTEM_FILE}
-        DEPENDS ${generated_sources_dependencies} 3rdParty::pyside6
+        COMMAND 3rdParty::PySide6::ShibokenTool ${shiboken_options} ${add_shiboken_project_WRAPPED_HEADER} ${add_shiboken_project_TYPESYSTEM_FILE}
+        DEPENDS ${generated_sources_dependencies} 3rdParty::PySide6
         COMMENT "Running generator for ${add_shiboken_project_TYPESYSTEM_FILE}."
         WORKING_DIRECTORY ${QT_PATH}/bin
         VERBATIM
@@ -208,14 +205,14 @@ function(add_shiboken_project)
             ${add_shiboken_project_GENERATED_FILES}
         BUILD_DEPENDENCIES
             PUBLIC
-                3rdParty::pyside6
+                3rdParty::PySide6
                 Qt6::Widgets
                 Qt6::Core
                 Qt6::Widgets
                 Qt6::Gui
                 ${add_shiboken_project_DEPENDENCIES}
             PRIVATE
-                3rdParty::pyside6::Tools
+                3rdParty::PySide6::Tools
     )
         
     ly_create_alias(NAME ${add_shiboken_project_NAME}.Builders NAMESPACE add_shiboken_project_NAMESPACE TARGETS ${add_shiboken_project_NAME}.Editor)
