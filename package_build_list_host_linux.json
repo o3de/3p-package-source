@@ -4,7 +4,7 @@
     "comment3" : "build_from_folder is package name --> folder containing built image of package",
     "comment4" : "Note:  Build from source occurs before build_from_folder",
     "build_from_source": {
-        "LLVM-23.1.7-rev1-linux-x64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/LLVM --platform-name linux-x64 --clean",
+        "LLVM-23.1.8-rev1-linux-x64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/LLVM --platform-name linux-x64 --clean",
         "oneTBB-2023.2.0-rev1-linux-x64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/oneTBB --platform-name linux-x64 --clean",
         "oneTBB-2023.2.0-rev1-android-a64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/oneTBB --platform-name android-a64 --clean",
         "oneTBB-2023.2.0-rev1-android-x64": "Scripts/extras/pull_and_build_from_git.py ../../package-system/oneTBB --platform-name android-x64 --clean",
@@ -37,7 +37,7 @@
         "vulkan-validationlayers-1.2.198-rev1-linux": "Scripts/extras/pull_and_build_from_git.py ../../package-system/vulkan-validationlayers --platform-name Linux --package-root ../../package-system/vulkan-validationlayers/temp --clean"
     },
     "build_from_folder": {
-        "LLVM-23.1.7-rev1-linux-x64": "package-system/LLVM/temp/LLVM-linux-x64",
+        "LLVM-23.1.8-rev1-linux-x64": "package-system/LLVM/temp/LLVM-linux-x64",
         "oneTBB-2023.2.0-rev1-linux-x64": "package-system/oneTBB/temp/oneTBB-linux-x64",
         "oneTBB-2023.2.0-rev1-android-a64": "package-system/oneTBB/temp/oneTBB-android-a64",
         "oneTBB-2023.2.0-rev1-android-x64": "package-system/oneTBB/temp/oneTBB-android-x64",

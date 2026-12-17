@@ -1,9 +1,9 @@
 {
-    "src_package_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz",
-    "src_package_sha1": "af618af0aef077a11c3f8620d4dc7f4700d3d19c",
+    "src_package_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/llvm-project-23.1.8.src.tar.xz",
+    "src_package_sha1": "b597ae6170ff7fab46c3ba082e529282c0e77f2b",
     "src_package_strip_top_level": true,
     "package_name": "LLVM",
-    "package_version": "23.1.7-rev1",
+    "package_version": "23.1.8-rev1",
     "package_url": "https://llvm.org",
     "package_license": "Custom",
     "package_license_file": "llvm/LICENSE.TXT",
