@@ -1,0 +1,218 @@
+{
+    "git_url": "https://github.com/AcademySoftwareFoundation/OpenImageIO.git",
+    "git_tag": "v3.2.3.0",
+    "git_commit": "3b65ccf4fcc1290e0c7d4088a1999491f2408fa5",
+    "package_name": "OpenImageIO",
+    "package_version": "3.2.3.0-rev2",
+    "package_url": "https://openimageio.org",
+    "package_license": "Custom",
+    "package_license_file": "LICENSE.md",
+    "patch_file": "package.patch",
+    "cmake_find_source": "FindOpenImageIO.cmake",
+    "cmake_find_target": "FindOpenImageIO.cmake",
+    "build_configs": [
+        "Release"
+    ],
+    "cmake_generate_args_common": [
+        "-GNinja",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=ON",
+        "-DLINKSTATIC=ON",
+        "-DLOCAL_BUILD_SHARED_LIBS_DEFAULT=OFF",
+        "-DZLIB_USE_STATIC_LIBS=ON",
+        "-DOpenImageIO_BUILD_LOCAL_DEPS=fmt,Freetype,GIF,JXL,libdeflate,libjpeg-turbo,libuhdr,nanobind,OpenJPEG,openjph,PNG,Robinmap,TIFF,WebP,ZLIB,zstd",
+        "-DOpenImageIO_REQUIRED_DEPS=DCMTK,Freetype,GIF,hwy,JXL,libuhdr,OpenJPEG,openjph,PNG,Ptex,WebP",
+        "-DOIIO_USE_HWY=ON",
+        "-DUSE_EXTERNAL_PUGIXML=ON",
+        "-DUSE_R3DSDK=OFF",
+        "-DEMBEDPLUGINS=ON",
+        "-DBUILD_TESTING=OFF",
+        "-DOIIO_BUILD_TESTS=OFF",
+        "-DENABLE_testtex=OFF",
+        "-DUSE_PYTHON=ON",
+        "-DPYTHON_VERSION=3.15",
+        "-DPYTHON_SITE_ROOT_DIR=bin",
+        "-Dnanobind_BUILD_VERSION=3.1.0",
+        "-Dnanobind_GIT_COMMIT=68480a9e6883bb1bf65e1925423321e2a89d07f9",
+        "-DUSE_QT=OFF",
+        "-DUSE_OPENCV=OFF",
+        "-DUSE_TBB=ON",
+        "-DUSE_FFMPEG=OFF",
+        "-DUSE_LIBHEIF=OFF",
+        "-DUSE_OPENVDB=ON",
+        "-DUSE_NUKE=OFF",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_Imath=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_OpenColorIO=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_OpenEXR=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_TBB=ON",
+        "-DCMAKE_DEBUG_POSTFIX=_d"
+    ],
+    "cmake_install_filter": [
+        "bin/iconvert*",
+        "bin/idiff*",
+        "bin/igrep*",
+        "bin/iinfo*",
+        "bin/maketx*",
+        "bin/oiiotool*",
+        "bin/OpenImageIO.dll",
+        "bin/OpenImageIO_d.dll",
+        "bin/OpenImageIO/*",
+        "include/OpenImageIO/*",
+        "lib/cmake/OpenImageIO/*.cmake",
+        "lib/libOpenImageIO.dylib",
+        "lib/libOpenImageIO.so",
+        "lib/OpenImageIO_d.lib",
+        "lib/OpenImageIO.framework/*",
+        "lib/OpenImageIO.lib",
+        "LICENSE.md"
+    ],
+    "Platforms": {
+        "Darwin": {
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-mac-a64",
+                        "32df4f0db345be4034a804bd575b9605a47010fe4e94ff361ebceec063bf91bc",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-mac-a64",
+                        "fac44a5086ec7149b1d9f9fab5addfc5b972e68b334f2c95229c62f15d59ecb9",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-mac-a64",
+                        "5e9c56a57e96b0c3c937739b64cf06f2c334fd69ce71c7b355fef55df1b6858b",
+                        "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-mac-a64",
+                        "c05f8c816d310129703e1024a87f4e0971b81fa9c5bb9db8c5580453e18a4fd8",
+                        "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-mac-a64",
+                        "8e6e583ad856864fb22ac7f533e7b72cdc1d90fbe0591bd8dfb07858503f9687",
+                        "python/Python.framework/Versions/Current"
+                    ]
+                ]
+            }
+        },
+        "Linux": {
+            "linux-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-linux-a64",
+                        "020c4f3705c9e86d3f2a725a0f07e7f91c3423728d7680e9b37dfcfe7903c297",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-linux-a64",
+                        "1b42ce2f251f597444aa3e68f5f613196b53f801c6772fbae59e18d5010426d3",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-linux-a64",
+                        "bcd8922fca3f96e15b45474124cde7fd946c9236cd7577cdce27a859e74b8a04",
+                        "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-linux-a64",
+                        "dfc5e00e8df51d8490d39e3024f54fbdabd752e01fd768fde887f8fee1b28326",
+                        "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-linux-a64",
+                        "c270b1846ac17c3672659fd47b22bf013ce7bb85177b1ea03a0395e7ebf62a09",
+                        "python"
+                    ]
+                ]
+            },
+            "linux-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-linux-x64",
+                        "8f1c57bf8fa535576fd5e0d74bcd2d7a81e06cfe9dd10debf0537b25da576ee4",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-linux-x64",
+                        "be2be5cf5e0d7df6153bf17ef417a11c4ac9f7b19e7d1bf562d5e94b30c634e6",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-linux-x64",
+                        "c1033253764bffb0ca90f9f4cb62493d61450da16d3ecce7796ee5e771aca15b",
+                        "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-linux-x64",
+                        "475cfc6f008a98971b99581131087a37ab075997a046e7b6e41d7dc17e7b29b6",
+                        "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-linux-x64",
+                        "95110cc8c1ec235bfc6b034a9cb790ffb9b3ef10299254fbd40f54692d742d94",
+                        "python"
+                    ]
+                ]
+            }
+        },
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Debug",
+                    "Release"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug",
+                    "-DOpenImageIO_DEPENDENCY_BUILD_TYPE=Debug",
+                    "-DOIIO_BUILD_TOOLS=OFF"
+                ],
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ],
+                "depends_on_packages": [
+                    [
+                        "Imath-3.2.3-rev1-windows-x64",
+                        "80954509ae54f11f593f9d7ca103a0056cde4b858e04fa8f8629313433dbdb88",
+                        "Imath"
+                    ],
+                    [
+                        "oneTBB-2023.2.0-rev1-windows-x64",
+                        "3d446f7fae16b35b227810cda7089f27c35b7801c73cf29eaee99c263dcb4bcb",
+                        "oneTBB"
+                    ],
+                    [
+                        "OpenColorIO-2.6.0-rev1-windows-x64",
+                        "81e626ff94e98e9f22107feb51782a92cc7c1f0fab95f7b637ab808bac7e9a5e",
+                        "OpenColorIO"
+                    ],
+                    [
+                        "OpenEXR-3.5.5-rev1-windows-x64",
+                        "ed83787af18f26d670616fa66413c1efcf376ab7926bb8399cd3cc92889c01d0",
+                        "OpenEXR"
+                    ],
+                    [
+                        "python-3.15.3-rev1-windows-x64",
+                        "74a62e8d15c68748abdb878a387d422a552301709dce3536cebb45b300befbbd",
+                        "python"
+                    ]
+                ]
+            }
+        }
+    }
+}
