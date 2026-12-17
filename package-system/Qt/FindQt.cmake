@@ -21,7 +21,7 @@ endif()
 # Force-set QtCore's version here to ensure CMake detects Qt's existence and allows AUTOMOC to work
 set(Qt6Core_VERSION_MAJOR "6" CACHE STRING "Qt's major version" FORCE)
 set(Qt6Core_VERSION_MINOR "12" CACHE STRING "Qt's minor version" FORCE)
-set(Qt6Core_VERSION_PATCH "0" CACHE STRING "Qt's patch version" FORCE)
+set(Qt6Core_VERSION_PATCH "1" CACHE STRING "Qt's patch version" FORCE)
 mark_as_advanced(Qt6Core_VERSION_MAJOR)
 mark_as_advanced(Qt6Core_VERSION_MINOR)
 mark_as_advanced(Qt6Core_VERSION_PATCH)
@@ -39,11 +39,12 @@ set(QT6_COMPONENTS
     Test
     UiPlugin
     UiTools
+    WebSockets
     Widgets
     Xml
 )
 
-include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/Qt_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/Qt.cmake)
 
 list(APPEND CMAKE_PREFIX_PATH ${QT_LIB_PATH}/cmake/Qt6)
 
@@ -100,18 +101,34 @@ foreach(component ${QT6_COMPONENTS})
         add_library(3rdParty::Qt::${component} ALIAS Qt6::${component})
         mark_as_advanced(Qt6${component}_DIR) # Hiding from GUI
 
-        # Qt only has debug and release, we map the configurations we use in o3de. We map all the configurations
-        # except debug to release
-        foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
-            string(TOUPPER ${conf} UCONF)
-            ly_qt_configuration_mapping(${UCONF} MAPPED_CONF)
-            set_target_properties(Qt6::${component} PROPERTIES
-                MAP_IMPORTED_CONFIG_${UCONF} ${MAPPED_CONF}
-            )
-        endforeach()
-
     endif()
 endforeach()
+
+# Map the public Qt components and the Windows entrypoint archive to the configurations provided by the bundle.
+# Qt host tools have their own configurations.
+foreach(conf IN LISTS CMAKE_CONFIGURATION_TYPES)
+    string(TOUPPER "${conf}" UCONF)
+    ly_qt_configuration_mapping("${UCONF}" MAPPED_CONF)
+    foreach(component IN ITEMS ${QT6_COMPONENTS} EntryPointImplementation)
+        if(TARGET Qt6::${component})
+            set_property(TARGET Qt6::${component} PROPERTY MAP_IMPORTED_CONFIG_${UCONF} "${MAPPED_CONF}")
+        endif()
+    endforeach()
+endforeach()
+
+# Qt supplies both Windows entry points.
+# Name the CRT startup routine that lld-link already selects when an executable uses Qt's entrypoint library.
+if(MSVC AND TARGET Qt6::EntryPointPrivate)
+    set(_linker_id "${CMAKE_CXX_COMPILER_LINKER_ID}")
+    if(CMAKE_VERSION VERSION_LESS "3.29")
+        if(CMAKE_LINKER MATCHES "lld-link(\\.exe)?$")
+            set(_linker_id "LLD")
+        endif()
+    endif()
+    if(_linker_id STREQUAL "LLD")
+        target_link_options(Qt6::EntryPointPrivate INTERFACE "LINKER:/ENTRY:WinMainCRTStartup")
+    endif()
+endif()
 
 # Some extra DIR variables we want to hide from GUI
 mark_as_advanced(Qt6_DIR)
@@ -145,31 +162,31 @@ foreach(plugin ${QT_PLUGINS})
     add_library(3rdParty::Qt::${plugin}::Plugins INTERFACE IMPORTED GLOBAL)
     ly_add_dependencies(Qt6::${plugin} 3rdParty::Qt::${plugin}::Plugins)
 endforeach()
-include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/QtPlugin_${PAL_PLATFORM_NAME_LOWERCASE}.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/Platform/${PAL_PLATFORM_NAME}/QtPlugin.cmake)
 
 # MOC executable
 unset(QT_MOC_EXECUTABLE CACHE)
-find_program(QT_MOC_EXECUTABLE moc HINTS "${QT_PATH}/bin" "${QT_PATH}/libexec" REQUIRED)
+find_program(QT_MOC_EXECUTABLE moc PATHS "${QT_PATH}/bin" "${QT_PATH}/libexec" NO_DEFAULT_PATH REQUIRED)
 mark_as_advanced(QT_MOC_EXECUTABLE) # Hiding from GUI
 
 # UIC executable
 unset(QT_UIC_EXECUTABLE CACHE)
-find_program(QT_UIC_EXECUTABLE uic HINTS "${QT_PATH}/bin" "${QT_PATH}/libexec" REQUIRED)
+find_program(QT_UIC_EXECUTABLE uic PATHS "${QT_PATH}/bin" "${QT_PATH}/libexec" NO_DEFAULT_PATH REQUIRED)
 mark_as_advanced(QT_UIC_EXECUTABLE) # Hiding from GUI
 
 # RCC executable
 unset(AUTORCC_EXECUTABLE CACHE)
-find_program(AUTORCC_EXECUTABLE rcc HINTS "${QT_PATH}/bin" "${QT_PATH}/libexec" REQUIRED)
+find_program(AUTORCC_EXECUTABLE rcc PATHS "${QT_PATH}/bin" "${QT_PATH}/libexec" NO_DEFAULT_PATH REQUIRED)
 mark_as_advanced(AUTORCC_EXECUTABLE) # Hiding from GUI
 
 # LUPDATE executable
 unset(QT_LUPDATE_EXECUTABLE CACHE)
-find_program(QT_LUPDATE_EXECUTABLE lupdate HINTS "${QT_PATH}/bin" "${QT_PATH}/libexec" REQUIRED)
+find_program(QT_LUPDATE_EXECUTABLE lupdate PATHS "${QT_PATH}/bin" "${QT_PATH}/libexec" NO_DEFAULT_PATH REQUIRED)
 mark_as_advanced(QT_LUPDATE_EXECUTABLE) # Hiding from GUI
 
 # LRELEASE executable
 unset(QT_LRELEASE_EXECUTABLE CACHE)
-find_program(QT_LRELEASE_EXECUTABLE lrelease HINTS "${QT_PATH}/bin" "${QT_PATH}/libexec" REQUIRED)
+find_program(QT_LRELEASE_EXECUTABLE lrelease PATHS "${QT_PATH}/bin" "${QT_PATH}/libexec" NO_DEFAULT_PATH REQUIRED)
 mark_as_advanced(QT_LRELEASE_EXECUTABLE) # Hiding from GUI
 
 # We don't use AUTOUIC, AUTOMOC or AUTORCC from cmake
