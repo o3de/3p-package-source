@@ -1,4 +1,4 @@
-@setlocal enabledelayedexpansion
+@setlocal
 @echo off
 
 REM
@@ -9,10 +9,18 @@ REM SPDX-License-Identifier: Apache-2.0 OR MIT
 REM
 REM
 
-set ScriptDir=%~dp0
-set outputdir=%ScriptDir%package
-set tempdir=%ScriptDir%temp
-set python_src=%tempdir%\cpython
+set "ScriptDir=%~dp0"
+if not defined TARGET_INSTALL_ROOT (
+    echo Use Scripts\extras\pull_and_build_from_git.py with --platform-name windows-x64.
+    exit /b 1
+)
+
+set "python_src=%TEMP_FOLDER%\src"
+set "openssl_root=%DOWNLOADED_PACKAGE_FOLDERS%"
+if not exist "%openssl_root%\include\openssl\ssl.h" (
+    echo Expected the OpenSSL package in DOWNLOADED_PACKAGE_FOLDERS.
+    exit /b 1
+)
 
 rem dont allow python to read pip packages from user's local folder
 set PYTHONNOUSERSITE=1
@@ -45,88 +53,64 @@ if NOT exist "%VS2022_LOCATION%\Common7\Tools\vsdevcmd.bat" (
     call "%VS2022_LOCATION%\Common7\Tools\vsdevcmd.bat"
 )
 
-echo Clearing %tempdir% if present...
-rmdir /s /q %tempdir% > NUL
-echo Clearing %outputdir% if present...
-rmdir /s /q %outputdir% > NUL
+cd /d "%python_src%" || exit /b 1
 
-mkdir %outputdir%
-mkdir %tempdir%
-cd /d %tempdir%
+rem Keep PCbuild from embedding the parent repository's Git revision in Python.
+set "GIT_CEILING_DIRECTORIES=%TEMP_FOLDER%"
+git apply --ignore-whitespace "%ScriptDir%openssl.patch" "%ScriptDir%sqlite.patch" || exit /b 1
+set "opensslOutDir=%openssl_root%\"
+set "SkipCopySSLDLL=true"
 
-echo Cloning python from git using v3.15.2..
-git clone https://github.com/python/cpython.git --branch "v3.15.2" --depth 1
-if %ERRORLEVEL% NEQ 0 (
-    echo "Git clone failed"
-    exit /B 1
-)
-
-cd /d %python_src%
-
-echo Getting python
-
-call .\PCBuild\find_python.bat
-
-set PythonForBuild=%PYTHON%
-
-echo Getting external libraries
-call .\PCBuild\get_externals.bat --no-llvm
-
-msbuild.exe "%python_src%\PCbuild\pcbuild.proj" /t:Build /m /nologo /v:m /p:Configuration=Debug /p:Platform=x64 /p:IncludeExternals=true /p:IncludeSSL=true /p:IncludeTkinter=true /p:PlatformToolset=v143
-if %ERRORLEVEL% NEQ 0 (
-  echo Failed to build debug python
-  exit /B 1
-)
-echo building release...
-msbuild.exe "%python_src%\PCbuild\pcbuild.proj" /t:Build /m /nologo /v:m /p:Configuration=Release /p:Platform=x64 /p:IncludeExternals=true /p:IncludeSSL=true /p:IncludeTkinter=true /p:PlatformToolset=v143
-if %ERRORLEVEL% NEQ 0 (
-  echo Failed to build release python
-  exit /B 1
-)
+echo building debug...
+call .\PCbuild\build.bat -p x64 -d "/p:PlatformToolset=v143" || exit /b 1
+echo building release with profile-guided optimization...
+call .\PCbuild\build.bat -p x64 --pgo "/p:PlatformToolset=v143" || exit /b 1
 
 echo creating the installation image...
 rem We'll actually use the real python dist builder to do this:
-cd /d %python_src%
-.\PCBuild\amd64\python.exe .\PC\layout\main.py --copy %outputdir%\python -v -d --include-stable --include-pip --include-tcltk --include-idle --include-tools --include-venv --include-dev --include-launchers --include-symbols
+.\PCBuild\amd64\python.exe .\PC\layout\main.py --copy "%TARGET_INSTALL_ROOT%" -v -d --include-stable --include-pip --include-tcltk --include-idle --include-tools --include-venv --include-dev --include-launchers --include-symbols
 if %ERRORLEVEL% NEQ 0 (
   echo "Failed to call python's layout script (debug)"
   exit /B 1
 )
 
-.\PCBuild\amd64\python.exe .\PC\layout\main.py --copy %outputdir%\python -v --include-stable --include-pip --include-tcltk --include-idle --include-tools --include-venv --include-dev --include-launchers --include-symbols
+.\PCBuild\amd64\python.exe .\PC\layout\main.py --copy "%TARGET_INSTALL_ROOT%" -v --include-stable --include-pip --include-tcltk --include-idle --include-tools --include-venv --include-dev --include-launchers --include-symbols
 if %ERRORLEVEL% NEQ 0 (
   echo "Failed to call python's layout script (release)"
   exit /B 1
 )
 
-cd /d %python_src%
 echo installing PIP...
-%outputdir%\python\Python.exe -m ensurepip --upgrade
+"%TARGET_INSTALL_ROOT%\python.exe" -m ensurepip --upgrade
 if %ERRORLEVEL% NEQ 0 (
   echo Failed to ensure pip is present.
   exit /B 1
 )
-echo copying package metadata and cmake files...
-rem But we do add our own few things...
-copy %python_src%\externals\zstd-1.5.7\LICENSE %outputdir%\python\LICENSE.ZSTD
-set ROBOCOPY_OPTIONS=/NJH /NJS /NP /NDL
-robocopy %ScriptDir% %outputdir% *.cmake PackageInfo.json %ROBOCOPY_OPTIONS%
-robocopy %ScriptDir%.. %outputdir% FindPython.cmake python-config-version.cmake %ROBOCOPY_OPTIONS%
-robocopy %python_src%\PCbuild\amd64 %outputdir%\python Python*.pdb %ROBOCOPY_OPTIONS%
+rem Keep IANA time zone data available to embedded interpreters and virtual environments.
+"%TARGET_INSTALL_ROOT%\python.exe" -I -m pip --isolated install --disable-pip-version-check ^
+    --no-deps --no-compile --only-binary=:all: --require-hashes ^
+    --target "%TARGET_INSTALL_ROOT%\Lib" -r "%ScriptDir%requirements.txt" || exit /b 1
 
-for %%F in ("%outputdir%\python\python*.exe" "%outputdir%\python\python*.dll" "%outputdir%\python\DLLs\*.pyd") do (
+rem Precompile the default bytecode only. PC\layout --precompile also ships -O and -OO copies.
+"%TARGET_INSTALL_ROOT%\python.exe" -I -m compileall -q -f --invalidation-mode checked-hash ^
+    -s "%TARGET_INSTALL_ROOT%" "%TARGET_INSTALL_ROOT%\Lib" || exit /b 1
+
+echo copying licenses and debug symbols...
+copy "%python_src%\externals\zstd-1.6.0\LICENSE" "%TARGET_INSTALL_ROOT%\LICENSE.ZSTD" || exit /b 1
+copy "%openssl_root%\LICENSE.txt" "%TARGET_INSTALL_ROOT%\LICENSE.OPENSSL" || exit /b 1
+set ROBOCOPY_OPTIONS=/NJH /NJS /NP /NDL
+robocopy "%python_src%\PCbuild\amd64" "%TARGET_INSTALL_ROOT%" Python*.pdb %ROBOCOPY_OPTIONS%
+if errorlevel 8 exit /b 1
+
+for %%F in ("%TARGET_INSTALL_ROOT%\python*.exe" "%TARGET_INSTALL_ROOT%\python*.dll" "%TARGET_INSTALL_ROOT%\DLLs\*.pyd") do (
   if not exist "%%~dpnF.pdb" (
     echo Missing debug information: %%~fF
     exit /b 1
   )
 )
 
-cd /d %ScriptDir%
-
-echo clearing temp dir...
-rmdir /s /q %tempdir%
-
-rem we leave only the output folder which is the actual output for packaging.
-echo this folder is ready for packaging: %outputdir%
+cd /d "%TARGET_INSTALL_ROOT%" || exit /b 1
+"%TARGET_INSTALL_ROOT%\python.exe" -IB "%ScriptDir%..\quick_validate_python.py" || exit /b 1
+"%TARGET_INSTALL_ROOT%\python_d.exe" -IB "%ScriptDir%..\quick_validate_python.py" || exit /b 1
 
 exit /B 0

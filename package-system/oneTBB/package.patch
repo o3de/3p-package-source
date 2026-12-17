@@ -1,0 +1,51 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -342,6 +342,7 @@
+                 DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
+                 COMPONENT devel)
+
++        install(FILES "third-party-programs.txt" DESTINATION .)
+         install(FILES "README.md"
+                 DESTINATION ${CMAKE_INSTALL_DOCDIR}
+                 COMPONENT devel)
+--- a/cmake/utils.cmake
++++ b/cmake/utils.cmake
+@@ -41,13 +41,6 @@
+                 COMPONENT runtime
+                 OPTIONAL)
+
+-        if (BUILD_SHARED_LIBS)
+-            install(TARGETS ${target}
+-                LIBRARY
+-                    DESTINATION ${CMAKE_INSTALL_LIBDIR}
+-                    NAMELINK_ONLY
+-                    COMPONENT devel)
+-        endif()
+         if (MSVC AND BUILD_SHARED_LIBS)
+             install(FILES $<TARGET_PDB_FILE:${target}>
+                 DESTINATION ${CMAKE_INSTALL_BINDIR}
+--- a/src/tbb/CMakeLists.txt
++++ b/src/tbb/CMakeLists.txt
+@@ -58,6 +58,10 @@
+ if (EMSCRIPTEN)
+     set(TBB_LIB_COMPILE_FLAGS ${TBB_LIB_COMPILE_FLAGS} -fexceptions)
+     set(TBB_LIB_LINK_FLAGS ${TBB_LIB_LINK_FLAGS} -fexceptions)
++    if (NOT EMSCRIPTEN_WITHOUT_PTHREAD)
++        target_compile_options(tbb PUBLIC -pthread)
++        target_link_options(tbb PUBLIC -pthread)
++    endif()
+ endif()
+
+ # TODO: Add statistics.cpp
+@@ -105,5 +109,11 @@
+     BUILD_RPATH_USE_ORIGIN TRUE
+     BUILD_RPATH $ORIGIN
+ )
++
++if (CMAKE_SYSTEM_NAME MATCHES "^(Darwin|Linux)$")
++    set_target_properties(tbb PROPERTIES
++        VERSION ${TBB_BINARY_VERSION}
++        MACHO_CURRENT_VERSION ${TBB_BINARY_VERSION}.${TBB_BINARY_MINOR_VERSION})
++endif()
+
+ tbb_handle_ipo(tbb)
