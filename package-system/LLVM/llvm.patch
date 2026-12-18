@@ -147,17 +147,16 @@
  if(CLANG_PLUGIN_SUPPORT)
 --- a/llvm/lib/Support/CMakeLists.txt
 +++ b/llvm/lib/Support/CMakeLists.txt
-@@ -97,7 +97,8 @@
+@@ -97,7 +97,7 @@
 
  # Link Z3 if the user wants to build it.
  if(LLVM_WITH_Z3)
 -  set(system_libs ${system_libs} ${Z3_LIBRARIES})
 +  list(APPEND imported_libs ${Z3_LIBRARIES})
-+  get_target_property(z3_library LLVMZ3 ARCHIVE_OUTPUT_NAME)
  endif()
 
  # Override the C runtime allocator on Windows and embed it into LLVM tools & libraries
-@@ -332,11 +333,14 @@
+@@ -332,11 +332,14 @@
    [["llvm/Support/pch.h"]]
 
    LINK_LIBS
@@ -173,12 +172,7 @@
 
  # Link ICU library if it is an external library.
  if(ICU_FOUND AND NOT HAVE_WINDOWS_ICU)
-@@ -346,11 +350,14 @@
-   )
- endif()
-
--set(llvm_system_libs ${system_libs})
-+set(llvm_system_libs ${system_libs} ${z3_library})
+@@ -350,7 +353,10 @@
 
  # This block is only needed for llvm-config. When we deprecate llvm-config and
  # move to using CMake export, this block can be removed.
@@ -190,7 +184,7 @@
    # CMAKE_BUILD_TYPE is only meaningful to single-configuration generators.
    if(CMAKE_BUILD_TYPE)
      string(TOUPPER ${CMAKE_BUILD_TYPE} build_type)
-@@ -363,7 +370,10 @@
+@@ -363,7 +369,10 @@
    set(llvm_system_libs ${llvm_system_libs} "${zlib_library}")
  endif()
 
