@@ -49,14 +49,16 @@
         "-DLLVM_INCLUDE_DOCS=OFF",
         "-DLLVM_INCLUDE_EXAMPLES=OFF",
         "-DLLVM_INCLUDE_TESTS=OFF",
-        "-DLLVM_INSTALL_TOOLCHAIN_ONLY=OFF",
-        "-DLLVM_INSTALL_UTILS=ON",
+        "-DLLVM_SDK_TOOLS=\"llvm-shlib;llvm-ar;llvm-config;llvm-mt;llvm-nm;llvm-objcopy;llvm-objdump;llvm-rc;llvm-readobj\"",
+        "-DCLANG_SDK_TOOLS=\"driver;clang-shlib;libclang;clang-format;clang-scan-deps\"",
+        "-DLLVM_INCLUDE_UTILS=OFF",
         "-DLLVM_PARALLEL_LINK_JOBS=1",
         "-DCLANG_ENABLE_HLSL=ON",
         "-DCLANG_ENABLE_STATIC_ANALYZER=ON",
         "-DCLANG_TIDY_ENABLE_STATIC_ANALYZER=ON",
         "-DCLANG_TIDY_ENABLE_QUERY_BASED_CUSTOM_CHECKS=ON",
-        "-DCLANG_ENABLE_CLANGD=ON"
+        "-DCLANG_ENABLE_CLANGD=ON",
+        "-DCLANGD_BUILD_DEXP=OFF"
     ],
     "Platforms": {
         "Windows": {
@@ -132,7 +134,8 @@
                     "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
                     "-DLLVM_LINK_LLVM_DYLIB=ON",
                     "-DCLANG_LINK_CLANG_DYLIB=ON",
-                    "-DLLVM_ENABLE_PLUGINS=ON"
+                    "-DLLVM_ENABLE_PLUGINS=ON",
+                    "-DCLANGD_BUILD_XPC=OFF"
                 ],
                 "custom_test_cmd": [
                     "cmake",

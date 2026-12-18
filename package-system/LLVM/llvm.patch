@@ -70,17 +70,25 @@
 
 --- a/clang-tools-extra/CMakeLists.txt
 +++ b/clang-tools-extra/CMakeLists.txt
-@@ -19,7 +19,9 @@
+@@ -18,18 +18,9 @@
+ endif()
 
  add_subdirectory(clang-apply-replacements)
- add_subdirectory(clang-reorder-fields)
+-add_subdirectory(clang-reorder-fields)
 -add_subdirectory(modularize)
-+if(CLANG_BUILD_TOOLS)
-+  add_subdirectory(modularize)
-+endif()
  add_subdirectory(clang-tidy)
+-
+-add_subdirectory(clang-change-namespace)
+-add_subdirectory(clang-doc)
+-add_subdirectory(clang-include-fixer)
+-add_subdirectory(clang-move)
+ add_subdirectory(clang-query)
+ add_subdirectory(include-cleaner)
+-add_subdirectory(pp-trace)
+-add_subdirectory(tool-template)
 
- add_subdirectory(clang-change-namespace)
+ option(CLANG_TOOLS_EXTRA_INCLUDE_DOCS "Generate build targets for the Clang Extra Tools docs."
+   ${LLVM_INCLUDE_DOCS})
 --- a/clang-tools-extra/clang-tidy/tool/CMakeLists.txt
 +++ b/clang-tools-extra/clang-tidy/tool/CMakeLists.txt
 @@ -30,6 +30,15 @@
@@ -269,7 +277,24 @@
        if(in_llvm_libs)
          set(umbrella UMBRELLA llvm-libraries)
        else()
-@@ -2433,4 +2436,7 @@
+@@ -1837,8 +1840,13 @@
+   foreach(dir ${sub-dirs})
+     if(IS_DIRECTORY "${dir}" AND EXISTS "${dir}/CMakeLists.txt")
+       canonicalize_tool_name(${dir} name)
++      set(build_tool ON)
++      get_filename_component(tool "${dir}" NAME)
++      if(type STREQUAL "TOOL" AND DEFINED ${project}_SDK_TOOLS AND NOT tool IN_LIST ${project}_SDK_TOOLS)
++        set(build_tool OFF)
++      endif()
+       option(${project}_${type}_${name}_BUILD
+-           "Whether to build ${name} as part of ${project}" On)
++           "Whether to build ${name} as part of ${project}" ${build_tool})
+       mark_as_advanced(${project}_${type}_${name}_BUILD)
+     endif()
+   endforeach()
+@@ -2431,6 +2439,9 @@
+ endfunction()
+
  function(llvm_install_symlink project name dest)
 +  if(NOT ${project}_BUILD_TOOLS)
 +    return()
@@ -277,6 +302,16 @@
    get_property(LLVM_DRIVER_TOOLS GLOBAL PROPERTY LLVM_DRIVER_TOOLS)
    if(LLVM_TOOL_LLVM_DRIVER_BUILD
       AND ${dest} IN_LIST LLVM_DRIVER_TOOLS
+@@ -2464,6 +2475,9 @@
+
+   if(LLVM_USE_SYMLINKS)
+     set(LLVM_LINK_OR_COPY create_symlink)
++  elseif(WIN32 AND DEFINED LLVM_SDK_TOOLS)
++    # Keep every driver name but store identical executables only once in the tarball.
++    set(LLVM_LINK_OR_COPY create_hardlink)
+   else()
+     set(LLVM_LINK_OR_COPY copy)
+   endif()
 --- a/llvm/cmake/modules/CMakeLists.txt
 +++ b/llvm/cmake/modules/CMakeLists.txt
 @@ -151,6 +151,12 @@
