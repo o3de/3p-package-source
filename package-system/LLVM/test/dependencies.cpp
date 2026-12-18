@@ -7,10 +7,17 @@
  */
 
 #include <llvm/ADT/SmallVector.h>
+#include <llvm/Config/llvm-config.h>
 #include <llvm/Support/Compression.h>
 #include <llvm/Support/MemoryBuffer.h>
-#include <llvm/Support/SMTAPI.h>
 #include <llvm/WindowsManifest/WindowsManifestMerger.h>
+
+#if defined(_WIN32) == defined(LLVM_WITH_Z3)
+#   error "Only the shared LLVM SDKs should include Z3."
+#endif
+#ifdef LLVM_WITH_Z3
+#   include <llvm/Support/SMTAPI.h>
+#endif
 
 int main()
 {
@@ -43,11 +50,13 @@ int main()
         return 1;
     }
 
+#ifdef LLVM_WITH_Z3
     auto solver = CreateZ3Solver();
     solver->addConstraint(solver->mkBoolean(false));
     if (solver->check() != false)
     {
         return 1;
     }
+#endif
     return 0;
 }
