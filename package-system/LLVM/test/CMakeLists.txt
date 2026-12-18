@@ -148,7 +148,7 @@ add_test(
 )
 
 add_test(
-    NAME debug-symbols
+    NAME binary-layout
     COMMAND "${CMAKE_COMMAND}"
     "-Dtool=$<TARGET_FILE:3rdParty::LLVM::llvm-config>"
     "-Dreadobj=$<TARGET_FILE:3rdParty::LLVM::llvm-readobj>"

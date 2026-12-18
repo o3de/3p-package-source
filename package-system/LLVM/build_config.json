@@ -29,7 +29,6 @@
         "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF",
         "-DCMAKE_INSTALL_LIBDIR=lib",
         "-DCMAKE_INSTALL_PACKAGEDIR=lib/cmake",
-        "-DLLVM_INSTALL_DEBUGINFO=ON",
         "-DBUILD_SHARED_LIBS=OFF",
         "-DLLVM_ENABLE_PROJECTS=\"clang;clang-tools-extra;lld\"",
         "-DLLVM_TARGETS_TO_BUILD=\"AArch64;ARM;SPIRV;WebAssembly;X86\"",
@@ -70,11 +69,6 @@
                 "cmake_generate_args_release": [
                     "-DCMAKE_BUILD_TYPE=Release",
                     "-DLLVM_ENABLE_Z3_SOLVER=OFF",
-                    "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW",
-                    "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded",
-                    "-DCMAKE_EXE_LINKER_FLAGS_RELEASE=\"/DEBUG:FULL /INCREMENTAL:NO /OPT:REF /OPT:ICF\"",
-                    "-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=\"/DEBUG:FULL /INCREMENTAL:NO /OPT:REF /OPT:ICF\"",
-                    "-DCMAKE_MODULE_LINKER_FLAGS_RELEASE=\"/DEBUG:FULL /INCREMENTAL:NO /OPT:REF /OPT:ICF\"",
                     "-DLLVM_BUILD_LLVM_C_DYLIB=OFF",
                     "-DLLVM_LINK_LLVM_DYLIB=OFF",
                     "-DCLANG_LINK_CLANG_DYLIB=OFF",
@@ -85,7 +79,10 @@
                     "-DCMAKE_BUILD_TYPE=Debug",
                     "-DLLVM_ENABLE_Z3_SOLVER=OFF",
                     "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW",
-                    "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded",
+                    "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=",
+                    "-DCMAKE_C_FLAGS_DEBUG=/O1",
+                    "-DCMAKE_CXX_FLAGS_DEBUG=/O1",
+                    "-DCMAKE_SHARED_LINKER_FLAGS_DEBUG=",
                     "-DLLVM_BUILD_TOOLS=OFF",
                     "-DLLVM_BUILD_UTILS=OFF",
                     "-DCLANG_BUILD_TOOLS=OFF",
@@ -113,10 +110,7 @@
                 "cmake_generate_args": [
                     "-DCMAKE_BUILD_TYPE=Release",
                     "-DLLVM_ENABLE_Z3_SOLVER=ON",
-                    "-DCMAKE_C_FLAGS=-g",
-                    "-DCMAKE_CXX_FLAGS=-g",
                     "-DLLVM_USE_LINKER=lld",
-                    "-DLLVM_EXTERNALIZE_DEBUGINFO=ON",
                     "-DLLVM_LINK_LLVM_DYLIB=ON",
                     "-DCLANG_LINK_CLANG_DYLIB=ON",
                     "-DLLVM_ENABLE_PLUGINS=ON"
@@ -134,16 +128,11 @@
                 "cmake_generate_args": [
                     "-DCMAKE_BUILD_TYPE=Release",
                     "-DLLVM_ENABLE_Z3_SOLVER=ON",
-                    "-DCMAKE_C_FLAGS=-g",
-                    "-DCMAKE_CXX_FLAGS=-g",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
                     "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
                     "-DLLVM_LINK_LLVM_DYLIB=ON",
                     "-DCLANG_LINK_CLANG_DYLIB=ON",
-                    "-DLLVM_ENABLE_PLUGINS=ON",
-                    "-DLLVM_ENABLE_MODULE_DEBUGGING=OFF",
-                    "-DLLVM_EXTERNALIZE_DEBUGINFO=ON",
-                    "-DLLVM_EXTERNALIZE_DEBUGINFO_SKIP_STRIP=OFF"
+                    "-DLLVM_ENABLE_PLUGINS=ON"
                 ],
                 "custom_test_cmd": [
                     "cmake",

@@ -38,7 +38,6 @@ elseif(CMAKE_HOST_APPLE)
     file(GLOB libraries "${bin}/../lib/*.dylib")
 else()
     file(GLOB libraries "${bin}/../lib/*.so" "${bin}/../lib/*.so.*")
-    list(FILTER libraries EXCLUDE REGEX "[.]debug$")
 endif()
 if(NOT libraries)
     message(FATAL_ERROR "No shared libraries were installed.")
@@ -55,59 +54,5 @@ foreach(binary IN ITEMS "${tool}" ${libraries})
     )
     if(sections MATCHES "Name: ([.]z?debug|__debug_)")
         message(FATAL_ERROR "${name} contains embedded debug sections.")
-    endif()
-
-    if(CMAKE_HOST_WIN32)
-        cmake_path(GET binary PARENT_PATH pdb_dir)
-        cmake_path(GET binary STEM LAST_ONLY stem)
-        execute_process(
-            COMMAND "${readobj}" --coff-debug-directory "${binary}"
-            OUTPUT_VARIABLE directory COMMAND_ERROR_IS_FATAL ANY
-        )
-        execute_process(
-            COMMAND "${bin}/llvm-pdbutil.exe" dump -summary "${pdb_dir}/${stem}.pdb"
-            OUTPUT_VARIABLE summary COMMAND_ERROR_IS_FATAL ANY
-        )
-        string(REGEX MATCH "GUID: [{][0-9A-Fa-f-]+[}]" guid "${directory}")
-        string(REGEX MATCH "Age: [0-9]+" age "${directory}")
-        if(NOT guid OR NOT age OR NOT summary MATCHES "${guid}" OR NOT summary MATCHES "${age}"
-            OR NOT summary MATCHES "Has Debug Info: true")
-            message(FATAL_ERROR "${name} has no matching PDB with debug information.")
-        endif()
-        continue()
-    endif()
-
-    if(CMAKE_HOST_APPLE)
-        set(symbols "${bin}/../symbols/${name}.dSYM/Contents/Resources/DWARF/${name}")
-        execute_process(
-            COMMAND xcrun dwarfdump --uuid "${binary}"
-            OUTPUT_VARIABLE binary_uuid COMMAND_ERROR_IS_FATAL ANY
-        )
-        execute_process(
-            COMMAND xcrun dwarfdump --uuid "${symbols}"
-            OUTPUT_VARIABLE symbol_uuid COMMAND_ERROR_IS_FATAL ANY
-        )
-        string(REGEX MATCH "UUID: [A-Za-z0-9-]+" uuid "${binary_uuid}")
-        if(NOT uuid OR NOT symbol_uuid MATCHES "${uuid}")
-            message(FATAL_ERROR "The dSYM does not match ${name}.")
-        endif()
-    elseif(CMAKE_HOST_UNIX)
-        set(symbols "${binary}.debug")
-        execute_process(
-            COMMAND "${readobj}" --string-dump=.gnu_debuglink "${binary}"
-            OUTPUT_VARIABLE debuglink COMMAND_ERROR_IS_FATAL ANY
-        )
-        string(FIND "${debuglink}" "${name}.debug" offset)
-        if(offset EQUAL -1)
-            message(FATAL_ERROR "Missing or incorrect .gnu_debuglink in ${name}.")
-        endif()
-    endif()
-
-    execute_process(
-        COMMAND "${readobj}" --sections "${symbols}"
-        OUTPUT_VARIABLE debug_sections COMMAND_ERROR_IS_FATAL ANY
-    )
-    if(NOT debug_sections MATCHES "Name: ([.]|__)debug_info")
-        message(FATAL_ERROR "${symbols} is missing DWARF debug information.")
     endif()
 endforeach()

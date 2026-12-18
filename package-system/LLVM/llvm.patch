@@ -36,7 +36,7 @@
  # Put this before tblgen. Else we have a circular dependence.
  add_subdirectory(lib/Demangle)
  add_subdirectory(lib/Support)
-@@ -1579,12 +1594,53 @@
+@@ -1579,7 +1594,7 @@
      list(REMOVE_DUPLICATES LLVM_LIBS)
      foreach(lib ${LLVM_LIBS})
        add_dependencies(llvm-libraries ${lib})
@@ -45,52 +45,6 @@
          add_dependencies(install-llvm-libraries install-${lib})
          add_dependencies(install-llvm-libraries-stripped install-${lib}-stripped)
        endif()
-     endforeach()
-   endif()
-+endif()
-+
-+# Install separate debug information with the corresponding SDK components.
-+option(LLVM_INSTALL_DEBUGINFO "Install debug files for exported binaries" OFF)
-+if(LLVM_INSTALL_DEBUGINFO)
-+  foreach(project IN ITEMS LLVM CLANG LLD)
-+    get_property(targets GLOBAL PROPERTY ${project}_EXPORTS)
-+    foreach(target IN LISTS targets)
-+      get_target_property(type ${target} TYPE)
-+      if(NOT type MATCHES "^(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)$"
-+          OR (type STREQUAL "EXECUTABLE" AND NOT LLVM_BUILD_TOOLS))
-+        continue()
-+      endif()
-+
-+      if(MSVC)
-+        install(FILES "$<TARGET_PDB_FILE:${target}>"
-+                DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT ${target})
-+      elseif(APPLE)
-+        # dsymutil writes into the target's build directory by default.
-+        get_target_property(dsym_dir ${target} BINARY_DIR)
-+        if(LLVM_EXTERNALIZE_DEBUGINFO_OUTPUT_DIR)
-+          set(dsym_dir "${LLVM_EXTERNALIZE_DEBUGINFO_OUTPUT_DIR}")
-+        endif()
-+        install(DIRECTORY "${dsym_dir}/$<TARGET_FILE_NAME:${target}>.dSYM"
-+                DESTINATION symbols COMPONENT ${target})
-+        if(type STREQUAL "SHARED_LIBRARY" AND NOT LLVM_EXTERNALIZE_DEBUGINFO_SKIP_STRIP)
-+          set(dylib "\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib${LLVM_LIBDIR_SUFFIX}/$<TARGET_FILE_NAME:${target}>")
-+          install(CODE "execute_process(COMMAND \"${CMAKE_STRIP}\" -S -x \"${dylib}\" COMMAND_ERROR_IS_FATAL ANY)"
-+                  COMPONENT ${target})
-+        endif()
-+      else()
-+        if(type STREQUAL "EXECUTABLE")
-+          set(destination "${CMAKE_INSTALL_BINDIR}")
-+        else()
-+          set(destination "lib${LLVM_LIBDIR_SUFFIX}")
-+        endif()
-+        install(FILES "$<TARGET_FILE:${target}>.debug"
-+                DESTINATION "${destination}" COMPONENT ${target})
-+      endif()
-+    endforeach()
-+  endforeach()
- endif()
-
- # This must be at the end of the LLVM root CMakeLists file because it must run
 --- a/clang/cmake/modules/AddClang.cmake
 +++ b/clang/cmake/modules/AddClang.cmake
 @@ -129,7 +129,11 @@
@@ -323,20 +277,6 @@
    get_property(LLVM_DRIVER_TOOLS GLOBAL PROPERTY LLVM_DRIVER_TOOLS)
    if(LLVM_TOOL_LLVM_DRIVER_BUILD
       AND ${dest} IN_LIST LLVM_DRIVER_TOOLS
-@@ -2587,7 +2593,12 @@
-       if(NOT CMAKE_STRIP)
-         set(CMAKE_STRIP xcrun strip)
-       endif()
--      set(strip_command COMMAND ${CMAKE_STRIP} -S -x $<TARGET_FILE:${name}>)
-+      # Ninja can repeat the dylib symlink rule (and dsymutil) without relinking.
-+      # Preserve the debug map in the build tree and strip the installed copy.
-+      get_target_property(type ${name} TYPE)
-+      if(NOT LLVM_INSTALL_DEBUGINFO OR NOT type STREQUAL "SHARED_LIBRARY")
-+        set(strip_command COMMAND ${CMAKE_STRIP} -S -x $<TARGET_FILE:${name}>)
-+      endif()
-     else()
-       set(strip_command COMMAND ${CMAKE_STRIP} -g -x $<TARGET_FILE:${name}>)
-     endif()
 --- a/llvm/cmake/modules/CMakeLists.txt
 +++ b/llvm/cmake/modules/CMakeLists.txt
 @@ -151,6 +151,12 @@
