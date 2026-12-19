@@ -16,10 +16,10 @@ The archive is verified with SHA-1 `b54cabfd36c67f95f4578f5fe24deb9d7a78ccd4`.
 
 | Target | Package |
 | --- | --- |
-| Windows x64 | `qt-6.12.1-rev4-windows` |
-| Linux x86_64 | `qt-6.12.1-rev4-linux` |
-| Linux aarch64 | `qt-6.12.1-rev4-linux-aarch64` |
-| macOS arm64 | `qt-6.12.1-rev4-mac-arm64` |
+| Windows x64 | `qt-6.12.1-rev5-windows` |
+| Linux x86_64 | `qt-6.12.1-rev5-linux` |
+| Linux aarch64 | `qt-6.12.1-rev5-linux-aarch64` |
+| macOS arm64 | `qt-6.12.1-rev5-mac-arm64` |
 
 ## Qt 6 build contents
 
@@ -56,23 +56,23 @@ Run these commands from the `3p-package-source` repository.
 ### Windows x64
 
 ```bat
-./package.bat build qt-6.12.1-rev4-windows
+./package.bat build qt-6.12.1-rev5-windows
 ```
 
 ### Linux x86_64
 
 ```bash
-./package.sh build qt-6.12.1-rev4-linux
+./package.sh build qt-6.12.1-rev5-linux
 ```
 
 ### Linux aarch64
 
 ```bash
-./package.sh build qt-6.12.1-rev4-linux-aarch64
+./package.sh build qt-6.12.1-rev5-linux-aarch64
 ```
 
 ### macOS arm64
 
 ```bash
-./package.sh build qt-6.12.1-rev4-mac-arm64
+./package.sh build qt-6.12.1-rev5-mac-arm64
 ```

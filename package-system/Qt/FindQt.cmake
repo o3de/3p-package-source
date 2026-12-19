@@ -32,8 +32,6 @@ set(QT6_COMPONENTS
     Gui
     LinguistTools
     Network
-    OpenGL
-    OpenGLWidgets
     Svg
     SvgWidgets
     Test
@@ -65,8 +63,7 @@ endforeach()
 #   Unknown CMake command "_qt_internal_should_include_targets"
 # find_package consults <Pkg>_DIR before any search path, so pinning every
 # bundled package dir guarantees Qt-internal packages resolve from this
-# bundle while leaving non-Qt finds (e.g. the system OpenGL that Qt6Gui
-# legitimately needs) completely untouched. NO_DEFAULT_PATH cannot do this:
+# bundle while leaving non-Qt finds untouched. NO_DEFAULT_PATH cannot do this:
 # it does not propagate into the nested find_package calls.
 file(GLOB _qt_bundled_pkg_dirs LIST_DIRECTORIES true "${QT_LIB_PATH}/cmake/*")
 foreach(_qt_bundled_pkg_dir IN LISTS _qt_bundled_pkg_dirs)

@@ -54,7 +54,7 @@ set _OPTS=-prefix %TARGET_INSTALL_ROOT% ^
     -separate-debug-info ^
     -opensource ^
     -confirm-license ^
-    -opengl dynamic ^
+    -no-opengl ^
     -openssl-linked ^
     -no-dbus ^
     -no-feature-printsupport ^

@@ -57,17 +57,10 @@ ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
     OUTPUT_SUBDIRECTORY platforms
 )
 
-ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
-    FILES
-        ${QT_PATH}/plugins/xcbglintegrations/libqxcb-glx-integration.so
-    OUTPUT_SUBDIRECTORY xcbglintegrations
-)
-
 # Wayland client plugin set: the wayland QPA plugin above needs at least one
-# shell integration to map windows (xdg-shell on modern desktop compositors),
-# the decoration plugins for client-side window decorations (compositors like
-# GNOME's Mutter do not draw server-side decorations), and the graphics
-# integrations for the hardware (EGL) and shared-memory buffer paths.
+# shell integration to map windows (xdg-shell on modern desktop compositors)
+# and the decoration plugins for client-side window decorations (compositors like
+# GNOME's Mutter do not draw server-side decorations).
 ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
     FILES
         ${QT_PATH}/plugins/wayland-shell-integration/libfullscreen-shell-v1.so
@@ -83,14 +76,6 @@ ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
         ${QT_PATH}/plugins/wayland-decoration-client/libadwaita.so
         ${QT_PATH}/plugins/wayland-decoration-client/libbradient.so
     OUTPUT_SUBDIRECTORY wayland-decoration-client
-)
-
-ly_add_target_files(TARGETS 3rdParty::Qt::Gui::Plugins
-    FILES
-        ${QT_PATH}/plugins/wayland-graphics-integration-client/libdrm-egl-server.so
-        ${QT_PATH}/plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so
-        ${QT_PATH}/plugins/wayland-graphics-integration-client/libshm-emulation-server.so
-    OUTPUT_SUBDIRECTORY wayland-graphics-integration-client
 )
 
 ly_add_dependencies(3rdParty::Qt::Widgets::Plugins Qt6::DBus)
