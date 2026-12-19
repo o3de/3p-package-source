@@ -29,7 +29,6 @@ sudo apt-get install -y libfontconfig1-dev \
     libx11-dev \
     libx11-xcb-dev \
     libxcb-cursor-dev \
-    libxcb-glx0-dev \
     libxcb-icccm4-dev \
     libxcb-image0-dev \
     libxcb-keysyms1-dev \
@@ -62,6 +61,8 @@ fi
 QT_PLATFORM_OPTS="-skip qtdeclarative \
     -skip qtactiveqt \
     -no-feature-wayland-server \
+    -no-opengl \
+    -no-egl \
     -no-icu \
     -feature-dbus \
     -no-feature-printsupport \

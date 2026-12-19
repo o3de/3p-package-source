@@ -45,6 +45,7 @@ _OPTS="-prefix ${TARGET_INSTALL_ROOT} \
     -no-jasper \
     -mng \
     -no-icu \
+    -no-opengl \
     -no-dbus \
     -no-feature-printsupport \
     -no-feature-sql \
