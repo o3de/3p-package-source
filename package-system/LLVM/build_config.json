@@ -1,0 +1,148 @@
+{
+    "src_package_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/llvm-project-23.1.8.src.tar.xz",
+    "src_package_sha1": "b597ae6170ff7fab46c3ba082e529282c0e77f2b",
+    "src_package_strip_top_level": true,
+    "package_name": "LLVM",
+    "package_version": "23.1.8-rev1",
+    "package_url": "https://llvm.org",
+    "package_license": "Custom",
+    "package_license_file": "llvm/LICENSE.TXT",
+    "cmake_find_source": "FindLLVM.cmake",
+    "cmake_find_target": "FindLLVM.cmake",
+    "patch_file": "llvm.patch",
+    "additional_src_files": [
+        [
+            "dependencies/CMakeLists.txt",
+            "llvm/dependencies/CMakeLists.txt"
+        ],
+        [
+            "dependencies/z3-diagnostics.patch",
+            "llvm/dependencies/z3-diagnostics.patch"
+        ]
+    ],
+    "cmake_src_subfolder": "llvm",
+    "build_configs": [
+        "Release"
+    ],
+    "cmake_generate_args_common": [
+        "-GNinja",
+        "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DCMAKE_INSTALL_PACKAGEDIR=lib/cmake",
+        "-DBUILD_SHARED_LIBS=OFF",
+        "-DLLVM_ENABLE_PROJECTS=\"clang;clang-tools-extra;lld\"",
+        "-DLLVM_TARGETS_TO_BUILD=\"AArch64;ARM;SPIRV;WebAssembly;X86\"",
+        "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=DirectX",
+        "-DLLVM_ENABLE_RTTI=ON",
+        "-DLLVM_ENABLE_EH=ON",
+        "-DLLVM_ENABLE_THREADS=ON",
+        "-DLLVM_ENABLE_ASSERTIONS=OFF",
+        "-DLLVM_ABI_BREAKING_CHECKS=FORCE_OFF",
+        "-DLLVM_ENABLE_ZLIB=FORCE_ON",
+        "-DLLVM_ENABLE_ZSTD=FORCE_ON",
+        "-DLLVM_ENABLE_LIBXML2=FORCE_ON",
+        "-DLLVM_ENABLE_LIBEDIT=OFF",
+        "-DLLVM_ENABLE_LIBPFM=OFF",
+        "-DLLVM_ENABLE_FFI=OFF",
+        "-DLLVM_ENABLE_DIA_SDK=OFF",
+        "-DLLVM_INCLUDE_BENCHMARKS=OFF",
+        "-DLLVM_INCLUDE_DOCS=OFF",
+        "-DLLVM_INCLUDE_EXAMPLES=OFF",
+        "-DLLVM_INCLUDE_TESTS=OFF",
+        "-DLLVM_SDK_TOOLS=\"llvm-shlib;llvm-ar;llvm-config;llvm-mt;llvm-nm;llvm-objcopy;llvm-objdump;llvm-rc;llvm-readobj\"",
+        "-DCLANG_SDK_TOOLS=\"driver;clang-shlib;libclang;clang-format;clang-scan-deps\"",
+        "-DLLVM_INCLUDE_UTILS=OFF",
+        "-DLLVM_PARALLEL_LINK_JOBS=1",
+        "-DCLANG_ENABLE_HLSL=ON",
+        "-DCLANG_ENABLE_STATIC_ANALYZER=ON",
+        "-DCLANG_TIDY_ENABLE_STATIC_ANALYZER=ON",
+        "-DCLANG_TIDY_ENABLE_QUERY_BASED_CUSTOM_CHECKS=ON",
+        "-DCLANG_ENABLE_CLANGD=ON",
+        "-DCLANGD_BUILD_DEXP=OFF"
+    ],
+    "Platforms": {
+        "Windows": {
+            "windows-x64": {
+                "build_configs": [
+                    "Release",
+                    "Debug"
+                ],
+                "clean_between_configurations": true,
+                "cmake_generate_args_release": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DLLVM_ENABLE_Z3_SOLVER=OFF",
+                    "-DLLVM_BUILD_LLVM_C_DYLIB=OFF",
+                    "-DLLVM_LINK_LLVM_DYLIB=OFF",
+                    "-DCLANG_LINK_CLANG_DYLIB=OFF",
+                    "-DCLANG_TIDY_EXPORT_SYMBOLS_FOR_PLUGINS=ON",
+                    "-DLLVM_ENABLE_PLUGINS=OFF"
+                ],
+                "cmake_generate_args_debug": [
+                    "-DCMAKE_BUILD_TYPE=Debug",
+                    "-DLLVM_ENABLE_Z3_SOLVER=OFF",
+                    "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW",
+                    "-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=",
+                    "-DCMAKE_C_FLAGS_DEBUG=/O1",
+                    "-DCMAKE_CXX_FLAGS_DEBUG=/O1",
+                    "-DCMAKE_SHARED_LINKER_FLAGS_DEBUG=",
+                    "-DLLVM_BUILD_TOOLS=OFF",
+                    "-DLLVM_BUILD_UTILS=OFF",
+                    "-DCLANG_BUILD_TOOLS=OFF",
+                    "-DLLD_BUILD_TOOLS=OFF",
+                    "-DLLVM_BUILD_LLVM_C_DYLIB=OFF",
+                    "-DLLVM_LINK_LLVM_DYLIB=OFF",
+                    "-DCLANG_LINK_CLANG_DYLIB=OFF",
+                    "-DLLVM_ENABLE_PLUGINS=OFF"
+                ],
+                "cmake_build_args_debug": [
+                    "--target",
+                    "llvm-libraries",
+                    "clang-libraries",
+                    "lld-libraries"
+                ],
+                "custom_test_cmd": [
+                    "cmake",
+                    "-P",
+                    "test/Run.cmake"
+                ]
+            }
+        },
+        "Linux": {
+            "linux-x64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DLLVM_ENABLE_Z3_SOLVER=ON",
+                    "-DLLVM_USE_LINKER=lld",
+                    "-DLLVM_LINK_LLVM_DYLIB=ON",
+                    "-DCLANG_LINK_CLANG_DYLIB=ON",
+                    "-DLLVM_ENABLE_PLUGINS=ON"
+                ],
+                "custom_test_cmd": [
+                    "cmake",
+                    "-P",
+                    "test/Run.cmake"
+                ]
+            },
+            "linux-a64": "@linux-x64"
+        },
+        "Darwin": {
+            "mac-a64": {
+                "cmake_generate_args": [
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DLLVM_ENABLE_Z3_SOLVER=ON",
+                    "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+                    "-DLLVM_LINK_LLVM_DYLIB=ON",
+                    "-DCLANG_LINK_CLANG_DYLIB=ON",
+                    "-DLLVM_ENABLE_PLUGINS=ON",
+                    "-DCLANGD_BUILD_XPC=OFF"
+                ],
+                "custom_test_cmd": [
+                    "cmake",
+                    "-P",
+                    "test/Run.cmake"
+                ]
+            }
+        }
+    }
+}
