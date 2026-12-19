@@ -38,7 +38,7 @@ export LLVM_INSTALL_DIR="$TEMP_FOLDER/libclang-release_20.1.3-based-macos-univer
 
 cd $TEMP_FOLDER/src
 $TEMP_FOLDER/testenv/bin/python3 setup.py install \
-    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev4-mac-arm64/qt/bin/qtpaths6 \
+    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev5-mac-arm64/qt/bin/qtpaths6 \
     --macos-deployment-target="$MACOSX_DEPLOYMENT_TARGET" \
     --ignore-git \
     --parallel=8 \
@@ -49,6 +49,6 @@ $TEMP_FOLDER/testenv/bin/python3 setup.py install \
     --log-level=verbose \
     --limited-api=yes \
     --no-unity \
-    --skip-modules=QmlFeatures,Qml,Quick,PrintSupport,Sql,MultimediaWidgets,Pdf,PdfWidgets,Positioning,Location,NetworkAuth,Nfc,WebEngineQuick,Multimedia,QuickControls2,QuickTest,QuickWidgets,UiToolsPrivate,RemoteObjects,Positioning,Scxml,TextToSpeech,3DCore,3DRender,3DInput,3DLogic,3DAnimation,3DExtras,AxContainer
+    --skip-modules=OpenGL,OpenGLWidgets,QmlFeatures,Qml,Quick,PrintSupport,Sql,MultimediaWidgets,Pdf,PdfWidgets,Positioning,Location,NetworkAuth,Nfc,WebEngineQuick,Multimedia,QuickControls2,QuickTest,QuickWidgets,UiToolsPrivate,RemoteObjects,Positioning,Scxml,TextToSpeech,3DCore,3DRender,3DInput,3DLogic,3DAnimation,3DExtras,AxContainer
 
 exit 0
