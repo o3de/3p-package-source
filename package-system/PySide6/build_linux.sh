@@ -55,7 +55,7 @@ export CXX="$LLVM_INSTALL_DIR/bin/clang++"
 
 cd $TEMP_FOLDER/src
 $TEMP_FOLDER/testenv/bin/python3 setup.py install \
-    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev4-$QT_PACKAGE_SUFFIX/qt/bin/qtpaths6 \
+    --qtpaths=$TEMP_FOLDER/qt-6.12.1-rev5-$QT_PACKAGE_SUFFIX/qt/bin/qtpaths6 \
     --ignore-git \
     --parallel=8 \
     --build-type=all \
@@ -64,6 +64,6 @@ $TEMP_FOLDER/testenv/bin/python3 setup.py install \
     --skip-docs \
     --log-level=verbose \
     --limited-api=yes \
-    --skip-modules=QmlFeatures,Qml,Quick,PrintSupport,Sql,MultimediaWidgets,Pdf,PdfWidgets,Positioning,Location,NetworkAuth,Nfc,WebEngineQuick,Multimedia,QuickControls2,QuickTest,QuickWidgets,UiToolsPrivate,RemoteObjects,Positioning,Scxml,TextToSpeech,3DCore,3DRender,3DInput,3DLogic,3DAnimation,3DExtras,AxContainer
+    --skip-modules=OpenGL,OpenGLWidgets,QmlFeatures,Qml,Quick,PrintSupport,Sql,MultimediaWidgets,Pdf,PdfWidgets,Positioning,Location,NetworkAuth,Nfc,WebEngineQuick,Multimedia,QuickControls2,QuickTest,QuickWidgets,UiToolsPrivate,RemoteObjects,Positioning,Scxml,TextToSpeech,3DCore,3DRender,3DInput,3DLogic,3DAnimation,3DExtras,AxContainer
 
 exit $?

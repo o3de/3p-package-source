@@ -3,7 +3,7 @@
     "src_package_sha1": "1159903ea03f57b5181e2c2fb9fdd0d9b49337b2",
     "src_package_strip_top_level": true,
     "package_name": "PySide6",
-    "package_version": "6.12.1-py3.15-rev1",
+    "package_version": "6.12.1-py3.15-rev2",
     "package_url": "https://code.qt.io/pyside/pyside-setup.git",
     "package_license": "custom",
     "package_license_file": "LICENSES/LGPL-3.0-only.txt",
@@ -20,8 +20,8 @@
                         ""
                     ],
                     [
-                        "qt-6.12.1-rev4-windows",
-                        "a682667b5124489413b110639f771462384c69d9cba29cc508c6cdbf8520a274",
+                        "qt-6.12.1-rev5-windows",
+                        "a74c659307eb9069e78b7a96fd0c7e509706c22b6bf04b2c250987cfbedcf7c4",
                         ""
                     ]
                 ],
@@ -49,8 +49,8 @@
                         ""
                     ],
                     [
-                        "qt-6.12.1-rev4-mac-arm64",
-                        "a223d789ac33339c3619f1b135373e1b04791ac5abcd78ac77ac4f20624be849",
+                        "qt-6.12.1-rev5-mac-arm64",
+                        "504ec5348ee6a0c33258746fa6130b393a85d13e494c7d117857b4a78140d6bb",
                         ""
                     ]
                 ],
@@ -78,8 +78,8 @@
                         ""
                     ],
                     [
-                        "qt-6.12.1-rev4-linux",
-                        "c3242605761baf15653a1829c2a11626124ff0a51874a73901c227fa2214d63a",
+                        "qt-6.12.1-rev5-linux",
+                        "ceb0f90caffe5ddd460c397d33479a42f80cc918db60d88c0b2ed8cbe694bba3",
                         ""
                     ]
                 ],
@@ -105,8 +105,8 @@
                         ""
                     ],
                     [
-                        "qt-6.12.1-rev4-linux-aarch64",
-                        "e9f745f4c45baa767bf3335b8ded82ee01206a0b6590fccab3c81b33b9755f5f",
+                        "qt-6.12.1-rev5-linux-aarch64",
+                        "772411c46bbe7dde507766cd98bda1ebed0ee91e6c025162568031a6cf503ad0",
                         ""
                     ]
                 ],
