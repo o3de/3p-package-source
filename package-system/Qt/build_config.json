@@ -7,7 +7,7 @@
     "src_package_sha1": "b54cabfd36c67f95f4578f5fe24deb9d7a78ccd4",
     "src_package_strip_top_level": true,
     "patch_file": "qt.patch",
-    "package_version": "6.12.1-rev4",
+    "package_version": "6.12.1-rev5",
     "additional_download_packages": [
         ["https://github.com/tukaani-project/xz/archive/refs/tags/v5.8.5.tar.gz", "bb8cd43164df8cc54ed3359a66a78e8805a1fed0d40c7bac04ba89fac837c4f1", "sha256"],
         ["https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz", "289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e", "sha256"],
