@@ -3,7 +3,7 @@
     "src_package_sha1": "710725647f709e7bd530a8023073d17206bb0d39",
     "src_package_strip_top_level": true,
     "package_name": "oneTBB",
-    "package_version": "2023.2.0-rev1",
+    "package_version": "2023.2.0-rev2",
     "package_url": "https://uxlfoundation.github.io/oneTBB",
     "package_license": "Apache-2.0",
     "package_license_file": "LICENSE.txt",

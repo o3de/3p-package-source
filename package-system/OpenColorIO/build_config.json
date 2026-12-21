@@ -3,7 +3,7 @@
     "src_package_sha1": "900b7c2444eddfa5e659045f1c0b634be52e6725",
     "src_package_strip_top_level": true,
     "package_name": "OpenColorIO",
-    "package_version": "2.6.0-rev1",
+    "package_version": "2.6.0-rev2",
     "package_url": "https://opencolorio.org",
     "package_license": "Custom",
     "package_license_file": "LICENSE",

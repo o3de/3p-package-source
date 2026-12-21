@@ -37,6 +37,10 @@ set_target_properties(TBB::tbb PROPERTIES
     MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE
 )
 
+if(COMMAND o3de_enable_exceptions)
+    o3de_enable_exceptions(TBB::tbb PUBLIC)
+endif()
+
 if(NOT TARGET 3rdParty::TBB)
     add_library(3rdParty::TBB ALIAS TBB::tbb)
 endif()

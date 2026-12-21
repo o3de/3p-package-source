@@ -25,6 +25,9 @@ set_target_properties(Imath::Imath PROPERTIES
 )
 
 add_library(3rdParty::Imath ALIAS Imath::Imath)
-if(TARGET Imath::ImathConfig)
-    add_library(3rdParty::ImathConfig ALIAS Imath::ImathConfig)
+add_library(3rdParty::ImathConfig ALIAS Imath::ImathConfig)
+
+if(COMMAND o3de_enable_exceptions)
+    o3de_enable_exceptions(Imath::Imath PUBLIC)
+    o3de_enable_exceptions(Imath::ImathConfig PUBLIC)
 endif()

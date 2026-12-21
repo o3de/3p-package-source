@@ -44,6 +44,10 @@ add_library(3rdParty::OpenImageIO ALIAS OpenImageIO::OpenImageIO)
 add_library(3rdParty::OpenImageIO::Tools::Binaries INTERFACE IMPORTED GLOBAL)
 add_library(3rdParty::OpenImageIO::Tools::PythonPlugins INTERFACE IMPORTED GLOBAL)
 
+if(COMMAND o3de_enable_exceptions)
+    o3de_enable_exceptions(OpenImageIO::OpenImageIO PUBLIC)
+endif()
+
 if(COMMAND ly_add_dependencies)
     ly_add_dependencies(OpenImageIO::OpenImageIO
         3rdParty::OpenColorIO

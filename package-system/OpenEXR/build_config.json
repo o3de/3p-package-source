@@ -3,7 +3,7 @@
     "git_tag": "v3.5.5",
     "git_commit": "486e238dd28ba6fed22528005b05f9f15bef0cc0",
     "package_name": "OpenEXR",
-    "package_version": "3.5.5-rev1",
+    "package_version": "3.5.5-rev2",
     "package_url": "https://openexr.com/",
     "package_license": "Custom",
     "package_license_file": "LICENSE.md",
