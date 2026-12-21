@@ -77,23 +77,23 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-mac-a64",
-                        "32df4f0db345be4034a804bd575b9605a47010fe4e94ff361ebceec063bf91bc",
+                        "Imath-3.2.3-rev2-mac-a64",
+                        "0f2699e9b6571d31f1fb0c0267ce2ca4d69a64b61d428a8320a2331c50d4a35d",
                         "Imath"
                     ],
                     [
-                        "oneTBB-2023.2.0-rev1-mac-a64",
-                        "fac44a5086ec7149b1d9f9fab5addfc5b972e68b334f2c95229c62f15d59ecb9",
+                        "oneTBB-2023.2.0-rev2-mac-a64",
+                        "a923d164d838fe851b2418cbb1be535e925ab9f56334eabb2914939e0e038788",
                         "oneTBB"
                     ],
                     [
-                        "OpenColorIO-2.6.0-rev1-mac-a64",
-                        "5e9c56a57e96b0c3c937739b64cf06f2c334fd69ce71c7b355fef55df1b6858b",
+                        "OpenColorIO-2.6.0-rev2-mac-a64",
+                        "25c2f11f8be73a81228dec768864a8a2618f5e22b988ee75e289a3e6851c63eb",
                         "OpenColorIO"
                     ],
                     [
-                        "OpenEXR-3.5.5-rev1-mac-a64",
-                        "c05f8c816d310129703e1024a87f4e0971b81fa9c5bb9db8c5580453e18a4fd8",
+                        "OpenEXR-3.5.5-rev2-mac-a64",
+                        "84281a0521d1f7f868958c60357dd6af56e712ec8259142ba01f68a418dcd6ae",
                         "OpenEXR"
                     ],
                     [
@@ -111,23 +111,23 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-linux-a64",
-                        "020c4f3705c9e86d3f2a725a0f07e7f91c3423728d7680e9b37dfcfe7903c297",
+                        "Imath-3.2.3-rev2-linux-a64",
+                        "8760a9bdd5f9e479159d15b9d2d0b5783ae2d305b03f55c746003575d1a1beec",
                         "Imath"
                     ],
                     [
-                        "oneTBB-2023.2.0-rev1-linux-a64",
-                        "1b42ce2f251f597444aa3e68f5f613196b53f801c6772fbae59e18d5010426d3",
+                        "oneTBB-2023.2.0-rev2-linux-a64",
+                        "590b8286f3fbfe50fa9fc71dbebe41448218045dd5b73b305f258675923c51b1",
                         "oneTBB"
                     ],
                     [
-                        "OpenColorIO-2.6.0-rev1-linux-a64",
-                        "bcd8922fca3f96e15b45474124cde7fd946c9236cd7577cdce27a859e74b8a04",
+                        "OpenColorIO-2.6.0-rev2-linux-a64",
+                        "c05380972e7413f96e3beb5c5c068a6340ba353c4f7e0e390c3a747165a4be3f",
                         "OpenColorIO"
                     ],
                     [
-                        "OpenEXR-3.5.5-rev1-linux-a64",
-                        "dfc5e00e8df51d8490d39e3024f54fbdabd752e01fd768fde887f8fee1b28326",
+                        "OpenEXR-3.5.5-rev2-linux-a64",
+                        "fa6d604a34c05b73fc2a3ca91831697d4904f364ad47f22b0c22a4d958adb97f",
                         "OpenEXR"
                     ],
                     [
@@ -143,23 +143,23 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-linux-x64",
-                        "8f1c57bf8fa535576fd5e0d74bcd2d7a81e06cfe9dd10debf0537b25da576ee4",
+                        "Imath-3.2.3-rev2-linux-x64",
+                        "39de591bf5afc39e646de7e3d257e49bbe9c83064124ee65489bb8ae091d3bd6",
                         "Imath"
                     ],
                     [
-                        "oneTBB-2023.2.0-rev1-linux-x64",
-                        "be2be5cf5e0d7df6153bf17ef417a11c4ac9f7b19e7d1bf562d5e94b30c634e6",
+                        "oneTBB-2023.2.0-rev2-linux-x64",
+                        "784bb35ad189e1e79050ba12fc17850ec442cb493fa07032bda5ca635ffd30aa",
                         "oneTBB"
                     ],
                     [
-                        "OpenColorIO-2.6.0-rev1-linux-x64",
-                        "c1033253764bffb0ca90f9f4cb62493d61450da16d3ecce7796ee5e771aca15b",
+                        "OpenColorIO-2.6.0-rev2-linux-x64",
+                        "8cc8efd7e6f75531bd334fd74d176814a3d05c6ae10d6892234c4bde6667da7c",
                         "OpenColorIO"
                     ],
                     [
-                        "OpenEXR-3.5.5-rev1-linux-x64",
-                        "475cfc6f008a98971b99581131087a37ab075997a046e7b6e41d7dc17e7b29b6",
+                        "OpenEXR-3.5.5-rev2-linux-x64",
+                        "267aa4369445f853f5bd6c66bfbdeeb7f4293a90d1b6555ed5aac02392d2977d",
                         "OpenEXR"
                     ],
                     [
@@ -187,23 +187,23 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-windows-x64",
-                        "80954509ae54f11f593f9d7ca103a0056cde4b858e04fa8f8629313433dbdb88",
+                        "Imath-3.2.3-rev2-windows-x64",
+                        "e3e84a6253934fdeb7a6b0cf571d1ca0306b1e69bd971cf92fd8bf73a86f461f",
                         "Imath"
                     ],
                     [
-                        "oneTBB-2023.2.0-rev1-windows-x64",
-                        "3d446f7fae16b35b227810cda7089f27c35b7801c73cf29eaee99c263dcb4bcb",
+                        "oneTBB-2023.2.0-rev2-windows-x64",
+                        "c6c3259add56a3732e91d13f5f1d8ea1d4d6837bf1a91dc2f89ff031f4529c46",
                         "oneTBB"
                     ],
                     [
-                        "OpenColorIO-2.6.0-rev1-windows-x64",
-                        "81e626ff94e98e9f22107feb51782a92cc7c1f0fab95f7b637ab808bac7e9a5e",
+                        "OpenColorIO-2.6.0-rev2-windows-x64",
+                        "eb983f488a547dbfb7c7d367bcf74df37be2c1c17484d4e4235bb5abca9bf6b7",
                         "OpenColorIO"
                     ],
                     [
-                        "OpenEXR-3.5.5-rev1-windows-x64",
-                        "ed83787af18f26d670616fa66413c1efcf376ab7926bb8399cd3cc92889c01d0",
+                        "OpenEXR-3.5.5-rev2-windows-x64",
+                        "fff70f1e5cce6978c28ae4f00689cf389f70be59870d97d614d6615fbbf87e3e",
                         "OpenEXR"
                     ],
                     [
