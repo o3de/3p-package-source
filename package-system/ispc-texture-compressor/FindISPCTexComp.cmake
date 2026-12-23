@@ -10,7 +10,7 @@ if(TARGET 3rdParty::ispc-texture-compressor)
 endif()
 
 find_package(ispc-texture-compressor CONFIG REQUIRED GLOBAL
-    PATHS "${CMAKE_CURRENT_LIST_DIR}/ISPCTexComp"
+    PATHS "${CMAKE_CURRENT_LIST_DIR}/ispc-texture-compressor"
     NO_DEFAULT_PATH
 )
 

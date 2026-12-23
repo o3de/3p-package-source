@@ -1,39 +1,43 @@
 {
-    "src_package_url": "https://github.com/EnterTheArcane/ispc-texture-compressor/archive/81961fc6496dae85581fda0c509273c211300842.tar.gz",
-    "src_package_sha1": "f65e314dd273fed9cdcaa6b66fafe2d8b8d970fa",
+    "src_package_url": "https://github.com/o3de/ispc-texture-compressor/archive/d3283973533c38ab7068e0b9d4269e36b12fedd0.tar.gz",
+    "src_package_sha256": "1e0ec436322a099d048f28372b6893c0ac6713e6f66b090611e12640bba47d9a",
     "src_package_strip_top_level": true,
-    "package_name": "ISPCTexComp",
-    "package_version": "81961fc-rev1",
-    "package_url": "https://github.com/EnterTheArcane/ispc-texture-compressor",
+    "package_name": "ispc-texture-compressor",
+    "package_version": "2.0.0-rev1",
+    "package_url": "https://github.com/o3de/ispc-texture-compressor",
     "package_license": "MIT",
     "package_license_file": "LICENSE.txt",
     "cmake_find_source": "FindISPCTexComp.cmake",
     "cmake_find_target": "FindISPCTexComp.cmake",
     "cmake_generate_args_common": [
-        "-G", "\"Ninja Multi-Config\"",
+        "-G",
+        "\"Ninja Multi-Config\"",
         "-DBUILD_SHARED_LIBS=OFF",
         "-DCMAKE_DEBUG_POSTFIX=d",
         "-DCMAKE_INSTALL_LIBDIR=lib"
     ],
-    "build_configs": ["Debug", "Release"],
+    "build_configs": [
+        "Debug",
+        "Release"
+    ],
     "Platforms": {
         "Windows": {
-            "Windows": {
+            "windows-x64": {
                 "cmake_generate_args": []
             }
         },
         "Darwin": {
-            "Mac-arm64": {
+            "mac-a64": {
                 "cmake_generate_args": [
                     "-DCMAKE_OSX_ARCHITECTURES=arm64"
                 ]
             }
         },
         "Linux": {
-            "Linux": {
+            "linux-x64": {
                 "cmake_generate_args": []
             },
-            "Linux-aarch64": "@Linux"
+            "linux-a64": "@linux-x64"
         }
     }
 }
