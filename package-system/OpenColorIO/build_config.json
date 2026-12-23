@@ -3,7 +3,7 @@
     "src_package_sha1": "900b7c2444eddfa5e659045f1c0b634be52e6725",
     "src_package_strip_top_level": true,
     "package_name": "OpenColorIO",
-    "package_version": "2.6.0-rev1",
+    "package_version": "2.6.0-rev2",
     "package_url": "https://opencolorio.org",
     "package_license": "Custom",
     "package_license_file": "LICENSE",
@@ -69,8 +69,8 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-mac-a64",
-                        "32df4f0db345be4034a804bd575b9605a47010fe4e94ff361ebceec063bf91bc",
+                        "Imath-3.2.3-rev2-mac-a64",
+                        "0f2699e9b6571d31f1fb0c0267ce2ca4d69a64b61d428a8320a2331c50d4a35d",
                         "Imath"
                     ]
                 ]
@@ -103,8 +103,8 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-linux-a64",
-                        "020c4f3705c9e86d3f2a725a0f07e7f91c3423728d7680e9b37dfcfe7903c297",
+                        "Imath-3.2.3-rev2-linux-a64",
+                        "8760a9bdd5f9e479159d15b9d2d0b5783ae2d305b03f55c746003575d1a1beec",
                         "Imath"
                     ]
                 ]
@@ -115,8 +115,8 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-linux-x64",
-                        "8f1c57bf8fa535576fd5e0d74bcd2d7a81e06cfe9dd10debf0537b25da576ee4",
+                        "Imath-3.2.3-rev2-linux-x64",
+                        "39de591bf5afc39e646de7e3d257e49bbe9c83064124ee65489bb8ae091d3bd6",
                         "Imath"
                     ]
                 ]
@@ -138,8 +138,8 @@
                 ],
                 "depends_on_packages": [
                     [
-                        "Imath-3.2.3-rev1-windows-x64",
-                        "80954509ae54f11f593f9d7ca103a0056cde4b858e04fa8f8629313433dbdb88",
+                        "Imath-3.2.3-rev2-windows-x64",
+                        "e3e84a6253934fdeb7a6b0cf571d1ca0306b1e69bd971cf92fd8bf73a86f461f",
                         "Imath"
                     ]
                 ]

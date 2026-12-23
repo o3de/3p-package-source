@@ -45,3 +45,7 @@ set_target_properties(OpenColorIO::OpenColorIO PROPERTIES
 )
 
 add_library(3rdParty::OpenColorIO ALIAS OpenColorIO::OpenColorIO)
+
+if(COMMAND o3de_enable_exceptions)
+    o3de_enable_exceptions(OpenColorIO::OpenColorIO PUBLIC)
+endif()

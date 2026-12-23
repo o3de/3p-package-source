@@ -3,7 +3,7 @@
     "git_tag": "v3.2.3",
     "git_commit": "5f27ba266d3ea1565e912570c30b5eafc89959f1",
     "package_name": "Imath",
-    "package_version": "3.2.3-rev1",
+    "package_version": "3.2.3-rev2",
     "package_url": "https://imath.readthedocs.io",
     "package_license": "BSD-3-Clause",
     "package_license_file": "LICENSE.md",
