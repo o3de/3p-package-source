@@ -10,9 +10,15 @@
     "cmake_find_source": "FindPhysX.cmake",
     "cmake_find_target": "FindPhysX.cmake",
     "cmake_src_subfolder": "physx",
-    "build_configs": ["debug", "checked", "profile", "release"],
+    "build_configs": [
+        "debug",
+        "checked",
+        "profile",
+        "release"
+    ],
     "cmake_generate_args_common": [
-        "-G", "\"Ninja Multi-Config\"",
+        "-G",
+        "\"Ninja Multi-Config\"",
         "-DCMAKE_INSTALL_LIBDIR=lib",
         "-DPX_GENERATE_STATIC_LIBRARIES=ON",
         "-DPX_GENERATE_GPU_PROJECTS=OFF",
@@ -59,19 +65,21 @@
         },
         "Darwin": {
             "ios-a64": {
+                "package_version": "5.13.0-rev3",
                 "cmake_generate_args": [
                     "-DCMAKE_SYSTEM_NAME=iOS",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
                     "-DCMAKE_OSX_SYSROOT=iphoneos",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"
                 ]
             },
             "ios-simulator-a64": {
+                "package_version": "5.13.0-rev3",
                 "cmake_generate_args": [
                     "-DCMAKE_SYSTEM_NAME=iOS",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
                     "-DCMAKE_OSX_SYSROOT=iphonesimulator",
-                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=18.0"
+                    "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"
                 ]
             },
             "mac-a64": {
