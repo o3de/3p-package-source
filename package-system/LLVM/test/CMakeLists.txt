@@ -93,15 +93,19 @@ add_test(
     NAME linked-tidy-check
     COMMAND package-tidy ${tidy_test_options}
 )
-set_tests_properties(linked-tidy-check PROPERTIES PASS_REGULAR_EXPRESSION "O3DE LLVM package check")
 
 add_library(package-tidy-plugin MODULE check.cpp)
+# Exercise the engine's Linux linker policy before applying the plugin usage requirements.
+target_link_options(package-tidy-plugin PRIVATE "$<$<PLATFORM_ID:Linux>:LINKER:--no-undefined>")
 target_link_libraries(package-tidy-plugin PRIVATE 3rdParty::LLVM::ClangTidyPlugin)
 add_test(
     NAME loaded-tidy-check
     COMMAND 3rdParty::LLVM::clang-tidy "--load=$<TARGET_FILE:package-tidy-plugin>" ${tidy_test_options}
 )
-set_tests_properties(loaded-tidy-check PROPERTIES PASS_REGULAR_EXPRESSION "O3DE LLVM package check")
+set_tests_properties(linked-tidy-check loaded-tidy-check PROPERTIES
+    PASS_REGULAR_EXPRESSION "O3DE LLVM package check"
+    FAIL_REGULAR_EXPRESSION "error:"
+)
 if(MSVC)
     # A loadable plugin must match the Release clang-tidy host's CRT.
     # The linked check above exercises the same module with the debug CRT.

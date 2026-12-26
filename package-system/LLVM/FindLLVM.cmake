@@ -142,6 +142,10 @@ block(PROPAGATE
             # ENABLE_EXPORTS lets CMake select the import library or bundle loader.
             add_library(3rdParty::LLVM::ClangTidyPlugin INTERFACE IMPORTED GLOBAL)
             target_link_libraries(3rdParty::LLVM::ClangTidyPlugin INTERFACE ${plugin_library} clang-tidy)
+            # On Linux the running clang-tidy resolves the plugin's references to its API.
+            target_link_options(3rdParty::LLVM::ClangTidyPlugin INTERFACE "$<$<PLATFORM_ID:Linux>:LINKER:-z,undefs>")
+            # The host already loads LLVM and Clang. Don't stage another copy beside each plugin.
+            set_property(TARGET 3rdParty::LLVM::ClangTidyPlugin PROPERTY LY_SYSTEM_LIBRARY TRUE)
         endif()
 
         # clangTidyUtils links clangTidy transitively.
