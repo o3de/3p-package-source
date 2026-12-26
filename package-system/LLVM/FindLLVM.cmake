@@ -13,8 +13,8 @@ block(PROPAGATE
     LLVM_TARGETS_TO_BUILD LLVM_AVAILABLE_LIBS LLVM_NATIVE_ARCH LLVM_TARGETS_WITH_JIT LLVM_ALL_TARGETS
     LLVM_INCLUDE_DIRS LLVM_DEFINITIONS LLVM_TOOLS_BINARY_DIR LLVM_CMAKE_DIR
 )
-    # Set defaults before importing so transitive dependencies get the same mappings.
-    set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG RELEASE)
+    # Configure imported targets and their transitive dependencies before discovery.
+    set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG DEBUG RELEASE)
     set(CMAKE_MAP_IMPORTED_CONFIG_MINSIZEREL RELEASE)
     set(CMAKE_MAP_IMPORTED_CONFIG_PROFILE RELEASE)
     set(CMAKE_MAP_IMPORTED_CONFIG_RELEASE RELEASE)
@@ -28,9 +28,9 @@ block(PROPAGATE
         string(APPEND prefix "/Release")
         set(debug_exports llvm/LLVMExports-debug.cmake clang/ClangTargets-debug.cmake lld/LLDTargets-debug.cmake)
         list(TRANSFORM debug_exports PREPEND "${debug_prefix}/lib/cmake/")
-        set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG DEBUG RELEASE)
     endif()
 
+    # Discover LLVM, Clang and LLD from the same installation.
     set(LLVM_DIR "${prefix}/lib/cmake/llvm")
     set(Clang_DIR "${prefix}/lib/cmake/clang")
     set(LLD_DIR "${prefix}/lib/cmake/lld")
@@ -56,6 +56,7 @@ block(PROPAGATE
         endforeach()
     endif()
 
+    # Validate requested components on every find_package call.
     set(drivers
         clang++
         clang-cl
@@ -106,71 +107,75 @@ block(PROPAGATE
         REASON_FAILURE_MESSAGE "${LLVM_NOT_FOUND_MESSAGE}"
     )
 
-    if(LLVM_FOUND AND NOT TARGET 3rdParty::LLVM)
-        if(debug_exports)
-            # The Debug export fragments use _IMPORT_PREFIX to extend the same imported targets.
-            set(_IMPORT_PREFIX "${debug_prefix}")
-            foreach(export IN LISTS debug_exports)
-                include("${export}")
-            endforeach()
-            foreach(target IN LISTS _cmake_import_check_targets)
-                foreach(file IN LISTS _cmake_import_check_files_for_${target})
-                    if(NOT EXISTS "${file}")
-                        message(FATAL_ERROR "The LLVM Debug installation is missing ${file}.")
-                    endif()
-                endforeach()
-            endforeach()
-        endif()
+    if(NOT LLVM_FOUND OR TARGET 3rdParty::LLVM)
+        return()
+    endif()
 
-        if(LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB)
-            target_link_libraries(clang-cpp INTERFACE LLVM)
-            add_library(3rdParty::LLVM ALIAS LLVM)
-            add_library(3rdParty::LLVM::ClangTooling ALIAS clang-cpp)
-            add_library(3rdParty::LLVM::StaticAnalyzer ALIAS clang-cpp)
-            set(libraries LLVM clang-cpp)
-            set(plugin_library clang-cpp)
-        else()
-            add_library(3rdParty::LLVM ALIAS LLVMCore)
-            add_library(3rdParty::LLVM::ClangTooling ALIAS clangTooling)
-            add_library(3rdParty::LLVM::StaticAnalyzer ALIAS clangStaticAnalyzerFrontend)
-            set(libraries LLVMCore clangTooling clangStaticAnalyzerFrontend clangASTMatchers)
-            set(plugin_library clangASTMatchers)
-        endif()
-
-        if(tidy_exports)
-            # Resolve matcher globals before importing functions from the host.
-            # ENABLE_EXPORTS lets CMake select the import library or bundle loader.
-            add_library(3rdParty::LLVM::ClangTidyPlugin INTERFACE IMPORTED GLOBAL)
-            target_link_libraries(3rdParty::LLVM::ClangTidyPlugin INTERFACE ${plugin_library} clang-tidy)
-            # On Linux the running clang-tidy resolves the plugin's references to its API.
-            target_link_options(3rdParty::LLVM::ClangTidyPlugin INTERFACE "$<$<PLATFORM_ID:Linux>:LINKER:-z,undefs>")
-            # The host already loads LLVM and Clang. Don't stage another copy beside each plugin.
-            set_property(TARGET 3rdParty::LLVM::ClangTidyPlugin PROPERTY LY_SYSTEM_LIBRARY TRUE)
-        endif()
-
-        # clangTidyUtils links clangTidy transitively.
-        add_library(3rdParty::LLVM::ClangTidy ALIAS clangTidyUtils)
-        add_library(3rdParty::LLVM::ClangTidyMain ALIAS clangTidyMain)
-        add_library(3rdParty::LLVM::LibClang ALIAS libclang)
-
-        # LLVM supplies these usage requirements as variables instead of target properties.
-        separate_arguments(definitions NATIVE_COMMAND "${LLVM_DEFINITIONS}")
-        foreach(target IN ITEMS ${libraries} clangTidyUtils clangTidyMain libclang)
-            target_include_directories(${target} SYSTEM INTERFACE "${LLVM_INCLUDE_DIRS}")
-            target_compile_definitions(${target} INTERFACE ${definitions})
+    if(debug_exports)
+        # The Debug export fragments use _IMPORT_PREFIX to extend the same imported targets.
+        set(_IMPORT_PREFIX "${debug_prefix}")
+        foreach(export IN LISTS debug_exports)
+            include("${export}")
         endforeach()
-
-        foreach(tool IN LISTS tools)
-            add_executable(3rdParty::LLVM::${tool} ALIAS ${tool})
-        endforeach()
-
-        # These drivers select their mode from argv[0] and have no upstream CMake target.
-        foreach(driver IN LISTS drivers)
-            add_executable(3rdParty::LLVM::${driver} IMPORTED GLOBAL)
-            set_target_properties(3rdParty::LLVM::${driver} PROPERTIES
-                IMPORTED_CONFIGURATIONS RELEASE
-                IMPORTED_LOCATION_RELEASE "${LLVM_TOOLS_BINARY_DIR}/${driver}${CMAKE_EXECUTABLE_SUFFIX}"
-            )
+        foreach(target IN LISTS _cmake_import_check_targets)
+            foreach(file IN LISTS _cmake_import_check_files_for_${target})
+                if(NOT EXISTS "${file}")
+                    message(FATAL_ERROR "The LLVM Debug installation is missing ${file}.")
+                endif()
+            endforeach()
         endforeach()
     endif()
+
+    # Expose the same library targets for shared and static SDKs.
+    if(LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB)
+        target_link_libraries(clang-cpp INTERFACE LLVM)
+        add_library(3rdParty::LLVM ALIAS LLVM)
+        add_library(3rdParty::LLVM::ClangTooling ALIAS clang-cpp)
+        add_library(3rdParty::LLVM::StaticAnalyzer ALIAS clang-cpp)
+        set(libraries LLVM clang-cpp)
+        set(plugin_library clang-cpp)
+    else()
+        add_library(3rdParty::LLVM ALIAS LLVMCore)
+        add_library(3rdParty::LLVM::ClangTooling ALIAS clangTooling)
+        add_library(3rdParty::LLVM::StaticAnalyzer ALIAS clangStaticAnalyzerFrontend)
+        set(libraries LLVMCore clangTooling clangStaticAnalyzerFrontend clangASTMatchers)
+        set(plugin_library clangASTMatchers)
+    endif()
+
+    if(tidy_exports)
+        # Resolve matcher globals before importing functions from the host.
+        # ENABLE_EXPORTS lets CMake select the import library or bundle loader.
+        add_library(3rdParty::LLVM::ClangTidyPlugin INTERFACE IMPORTED GLOBAL)
+        target_link_libraries(3rdParty::LLVM::ClangTidyPlugin INTERFACE ${plugin_library} clang-tidy)
+        # On Linux the running clang-tidy resolves the plugin's references to its API.
+        target_link_options(3rdParty::LLVM::ClangTidyPlugin INTERFACE "$<$<PLATFORM_ID:Linux>:LINKER:-z,undefs>")
+        # The host already loads LLVM and Clang. Don't stage another copy beside each plugin.
+        set_property(TARGET 3rdParty::LLVM::ClangTidyPlugin PROPERTY LY_SYSTEM_LIBRARY TRUE)
+    endif()
+
+    # clangTidyUtils links clangTidy transitively.
+    add_library(3rdParty::LLVM::ClangTidy ALIAS clangTidyUtils)
+    add_library(3rdParty::LLVM::ClangTidyMain ALIAS clangTidyMain)
+    add_library(3rdParty::LLVM::LibClang ALIAS libclang)
+
+    # LLVM supplies these usage requirements as variables instead of target properties.
+    separate_arguments(definitions NATIVE_COMMAND "${LLVM_DEFINITIONS}")
+    foreach(target IN ITEMS ${libraries} clangTidyUtils clangTidyMain libclang)
+        target_include_directories(${target} SYSTEM INTERFACE "${LLVM_INCLUDE_DIRS}")
+        target_compile_definitions(${target} INTERFACE ${definitions})
+    endforeach()
+
+    # Expose the packaged executables under the LLVM namespace.
+    foreach(tool IN LISTS tools)
+        add_executable(3rdParty::LLVM::${tool} ALIAS ${tool})
+    endforeach()
+
+    # These drivers select their mode from argv[0] and have no upstream CMake target.
+    foreach(driver IN LISTS drivers)
+        add_executable(3rdParty::LLVM::${driver} IMPORTED GLOBAL)
+        set_target_properties(3rdParty::LLVM::${driver} PROPERTIES
+            IMPORTED_CONFIGURATIONS RELEASE
+            IMPORTED_LOCATION_RELEASE "${LLVM_TOOLS_BINARY_DIR}/${driver}${CMAKE_EXECUTABLE_SUFFIX}"
+        )
+    endforeach()
 endblock()

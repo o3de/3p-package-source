@@ -31,10 +31,18 @@ block()
     endif()
 endblock()
 
+find_package(LLVM MODULE QUIET COMPONENTS MissingComponent)
+if(LLVM_FOUND)
+    message(FATAL_ERROR "LLVM accepted a missing component on a repeated lookup.")
+endif()
+
 find_package(LLVM MODULE REQUIRED COMPONENTS
     clang++ clang-cl clang-dxc clang-tidy lld ClangTidyPlugin
     LLVMCore LLVMWindowsManifest clangTooling clangStaticAnalyzerFrontend lldELF
 )
+if(NOT LLVM_FOUND OR NOT LLVM_ClangTidyPlugin_FOUND OR NOT LLVM_VERSION)
+    message(FATAL_ERROR "Repeated LLVM discovery did not return the package version and component results.")
+endif()
 
 if(WIN32)
     file(GLOB debug_tools "${LLVM_PACKAGE_ROOT}/LLVM/Debug/bin/*.exe")
