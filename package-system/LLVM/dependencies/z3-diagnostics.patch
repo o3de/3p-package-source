@@ -1,0 +1,479 @@
+--- a/src/ast/array_decl_plugin.cpp
++++ b/src/ast/array_decl_plugin.cpp
+@@ -17,7 +17,6 @@
+ 
+ --*/
+ #include<sstream>
+-#include<format>
+ #include "ast/array_decl_plugin.h"
+ #include "util/warning.h"
+ #include "ast/ast_pp.h"
+@@ -141,8 +140,11 @@
+ 
+ func_decl * array_decl_plugin::mk_map(func_decl* f, unsigned arity, sort* const* domain) {
+     if (arity != f->get_arity()) {
+-        m_manager->raise_exception(std::format("map expects to take as many arguments as the function being mapped, it was given {} but expects {}",
+-                                                arity, f->get_arity()));
++        m_manager->raise_exception(concat_diagnostic(
++            "map expects to take as many arguments as the function being mapped, it was given ",
++            arity,
++            " but expects ",
++            f->get_arity()));
+         return nullptr;
+     }
+     if (arity == 0) {
+@@ -157,21 +159,30 @@
+     unsigned dom_arity = get_array_arity(domain[0]);
+     for (unsigned i = 0; i < arity; ++i) {
+         if (!is_array_sort(domain[i])) {
+-            m_manager->raise_exception(std::format("map expects an array sort as argument at position {}", i));
++            m_manager->raise_exception(concat_diagnostic(
++                "map expects an array sort as argument at position ",
++                i));
+             return nullptr;
+         }
+         if (get_array_arity(domain[i]) != dom_arity) {
+-            m_manager->raise_exception(std::format("map expects all arguments to have the same array domain,  this is not the case for argument {}", i));
++            m_manager->raise_exception(concat_diagnostic(
++                "map expects all arguments to have the same array domain,  this is not the case for argument ",
++                i));
+             return nullptr;
+         }
+         for (unsigned j = 0; j < dom_arity; ++j) {
+             if (get_array_domain(domain[i],j) != get_array_domain(domain[0],j)) {
+-                m_manager->raise_exception(std::format("map expects all arguments to have the same array domain, this is not the case for argument {}", i));
++                m_manager->raise_exception(concat_diagnostic(
++                    "map expects all arguments to have the same array domain, this is not the case for argument ",
++                    i));
+                 return nullptr;
+             }
+         }
+         if (get_array_range(domain[i]) != f->get_domain(i)) {
+-            m_manager->raise_exception(std::format("map expects the argument at position {} to have the array range the same as the function", i));
++            m_manager->raise_exception(concat_diagnostic(
++                "map expects the argument at position ",
++                i,
++                " to have the array range the same as the function"));
+             return nullptr;
+         }
+     }
+@@ -229,16 +240,21 @@
+     }
+     sort * s = domain[0];
+     if (!is_array_sort(s)) {
+-        m_manager->raise_exception(std::format("select expects the first argument sort to be an array, but was provided a value of sort {}",
+-                                                to_string(sort_ref(s, *m_manager))));
++        m_manager->raise_exception(concat_diagnostic(
++            "select expects the first argument sort to be an array, but was provided a value of sort ",
++            to_string(sort_ref(s, *m_manager))));
+         return nullptr;
+     }
+     unsigned num_parameters = s->get_num_parameters();
+     parameter const* parameters = s->get_parameters();
+ 
+     if (num_parameters != arity) {
+-        m_manager->raise_exception(std::format("select expects the first argument to be an array taking {}, instead it was passed {} arguments",
+-                                                num_parameters - 1, arity - 1));
++        m_manager->raise_exception(concat_diagnostic(
++            "select expects the first argument to be an array taking ",
++            num_parameters - 1,
++            ", instead it was passed ",
++            arity - 1,
++            " arguments"));
+         return nullptr;
+     }
+     ptr_buffer<sort> new_domain; // we need this because of coercions.
+@@ -247,9 +263,12 @@
+         if (!parameters[i].is_ast() || 
+             !is_sort(parameters[i].get_ast()) || 
+             !m_manager->compatible_sorts(domain[i+1], to_sort(parameters[i].get_ast()))) {
+-            m_manager->raise_exception(std::format("domain sort {} and parameter {} do not match",
+-                                                    to_string(sort_ref(domain[i+1], *m_manager)),
+-                                                    to_string(parameter_pp(parameters[i], *m_manager))));
++            m_manager->raise_exception(concat_diagnostic(
++                "domain sort ",
++                to_string(sort_ref(domain[i+1], *m_manager)),
++                " and parameter ",
++                to_string(parameter_pp(parameters[i], *m_manager)),
++                " do not match"));
+             return nullptr;
+         }
+         new_domain.push_back(to_sort(parameters[i].get_ast()));
+@@ -273,8 +292,12 @@
+         return nullptr;
+     }
+     if (arity != num_parameters+1) {
+-        m_manager->raise_exception(std::format("store expects the first argument to be an array taking {}, instead it was passed {} arguments",
+-                                                num_parameters+1, arity - 1));
++        m_manager->raise_exception(concat_diagnostic(
++            "store expects the first argument to be an array taking ",
++            num_parameters+1,
++            ", instead it was passed ",
++            arity - 1,
++            " arguments"));
+         UNREACHABLE();
+         return nullptr;
+     }
+@@ -288,9 +311,12 @@
+         sort* srt1 = to_sort(parameters[i].get_ast());
+         sort* srt2 = domain[i+1];
+         if (!m_manager->compatible_sorts(srt1, srt2)) {
+-            m_manager->raise_exception(std::format("domain sort {} and parameter sort {} do not match",
+-                                                    to_string(sort_ref(srt2, *m_manager)),
+-                                                    to_string(sort_ref(srt1, *m_manager))));
++            m_manager->raise_exception(concat_diagnostic(
++                "domain sort ",
++                to_string(sort_ref(srt2, *m_manager)),
++                " and parameter sort ",
++                to_string(sort_ref(srt1, *m_manager)),
++                " do not match"));
+             UNREACHABLE();
+             return nullptr;
+         }
+@@ -323,11 +349,16 @@
+ bool array_decl_plugin::check_set_arguments(unsigned arity, sort * const * domain) {
+     for (unsigned i = 0; i < arity; ++i) {
+         if (domain[i] != domain[0]) {
+-            m_manager->raise_exception(std::format("arguments {} and {} have different sorts", 1, i+1));
++            m_manager->raise_exception(concat_diagnostic(
++                "arguments ",
++                1,
++                " and ",
++                i+1,
++                " have different sorts"));
+             return false;
+         }
+         if (domain[i]->get_family_id() != m_family_id) {
+-            m_manager->raise_exception(std::format("argument {} is not of array sort", i+1));
++            m_manager->raise_exception(concat_diagnostic("argument ", i+1, " is not of array sort"));
+             return false;
+         }
+     }
+--- a/src/ast/ast.cpp
++++ b/src/ast/ast.cpp
+@@ -18,7 +18,6 @@
+ 
+ --*/
+ #include <sstream>
+-#include <format>
+ #include <cstring>
+ #include "ast/ast.h"
+ #include "ast/ast_pp.h"
+@@ -1012,9 +1011,12 @@
+         return s2;
+     if (s2 == m_bool_sort && s1->get_family_id() == arith_family_id)
+         return s1;
+-    throw ast_exception(std::format("Sorts {} and {} are incompatible", 
+-                                     to_string(mk_pp(s1, *m_manager)), 
+-                                     to_string(mk_pp(s2, *m_manager))));
++    throw ast_exception(concat_diagnostic(
++        "Sorts ",
++        to_string(mk_pp(s1, *m_manager)),
++        " and ",
++        to_string(mk_pp(s2, *m_manager)),
++        " are incompatible"));
+ }
+ 
+ 
+@@ -1679,8 +1681,10 @@
+         SASSERT(contains);
+         SASSERT(m_ast_table.contains(n));
+         if (is_func_decl(r) && to_func_decl(r)->get_range() != to_func_decl(n)->get_range()) {
+-            throw ast_exception(std::format("Recycling of declaration for the same name '{}' and domain, but different range type is not permitted",
+-                                             to_func_decl(r)->get_name().str()));
++            throw ast_exception(concat_diagnostic(
++                "Recycling of declaration for the same name '",
++                to_func_decl(r)->get_name().str(),
++                "' and domain, but different range type is not permitted"));
+         }
+         deallocate_node(n, ::get_node_size(n));
+         return r;
+@@ -1997,11 +2001,15 @@
+         for (unsigned i = 0; i < num_args; ++i) {
+             sort * given = args[i]->get_sort();
+             if (!compatible_sorts(expected, given)) {
+-                throw ast_exception(std::format("invalid function application for {}, sort mismatch on argument at position {}, expected {} but given {}",
+-                                                 to_string(decl->get_name()),
+-                                                 i + 1,
+-                                                 to_string(mk_pp(expected, m)),
+-                                                 to_string(mk_pp(given, m))));
++                throw ast_exception(concat_diagnostic(
++                    "invalid function application for ",
++                    to_string(decl->get_name()),
++                    ", sort mismatch on argument at position ",
++                    i + 1,
++                    ", expected ",
++                    to_string(mk_pp(expected, m)),
++                    " but given ",
++                    to_string(mk_pp(given, m))));
+             }
+         }
+     }
+@@ -2013,11 +2021,15 @@
+             sort * expected = decl->get_domain(i);
+             sort * given    = args[i]->get_sort();
+             if (!compatible_sorts(expected, given)) {
+-                throw ast_exception(std::format("invalid function application for {}, sort mismatch on argument at position {}, expected {} but given {}",
+-                                                 to_string(decl->get_name()),
+-                                                 i + 1,
+-                                                 to_string(mk_pp(expected, m)),
+-                                                 to_string(mk_pp(given, m))));
++                throw ast_exception(concat_diagnostic(
++                    "invalid function application for ",
++                    to_string(decl->get_name()),
++                    ", sort mismatch on argument at position ",
++                    i + 1,
++                    ", expected ",
++                    to_string(mk_pp(expected, m)),
++                    " but given ",
++                    to_string(mk_pp(given, m))));
+             }
+         }
+     }
+@@ -2193,10 +2205,13 @@
+         sort * actual_sort   = es[i]->get_sort();
+         sort * expected_sort = f->is_associative() ? f->get_domain(0) : f->get_domain(i);
+         if (expected_sort != actual_sort) {
+-            throw ast_exception(std::format("Sort mismatch at argument #{} for function {} supplied sort is {}",
+-                                             i + 1,
+-                                             to_string(mk_pp(f, *this)),
+-                                             to_string(mk_pp(actual_sort, *this))));
++            throw ast_exception(concat_diagnostic(
++                "Sort mismatch at argument #",
++                i + 1,
++                " for function ",
++                to_string(mk_pp(f, *this)),
++                " supplied sort is ",
++                to_string(mk_pp(actual_sort, *this))));
+         }
+     }
+ }
+@@ -2219,11 +2234,14 @@
+     if (type_error) {
+         std::string arg_list;
+         for (unsigned i = 0; i < num_args; ++i)
+-            arg_list += std::format("\narg: {}\n", to_string(mk_pp(args[i], *this)));
+-        throw ast_exception(std::format("Wrong number of arguments ({}) passed to function {} {}",
+-                                         num_args,
+-                                         to_string(mk_pp(decl, *this)),
+-                                         arg_list));
++            arg_list += concat_diagnostic("\narg: ", to_string(mk_pp(args[i], *this)), "\n");
++        throw ast_exception(concat_diagnostic(
++            "Wrong number of arguments (",
++            num_args,
++            ") passed to function ",
++            to_string(mk_pp(decl, *this)),
++            " ",
++            arg_list));
+     }
+     app * r = nullptr;
+     if (num_args == 1 && decl->is_chainable() && decl->get_arity() == 2) {
+--- a/src/ast/bv_decl_plugin.cpp
++++ b/src/ast/bv_decl_plugin.cpp
+@@ -17,7 +17,6 @@
+ 
+ --*/
+ #include<sstream>
+-#include<format>
+ #include "ast/bv_decl_plugin.h"
+ #include "ast/arith_decl_plugin.h"
+ #include "util/warning.h"
+@@ -679,11 +678,15 @@
+         }
+         for (unsigned i = 0; i < num_args; ++i) {
+             if (args[i]->get_sort() != r->get_domain(i)) {
+-                m.raise_exception(std::format("Argument {} at position {} has sort {} it does not match declaration {}",
+-                                               to_string(mk_pp(args[i], m)),
+-                                               i,
+-                                               to_string(mk_pp(args[i]->get_sort(), m)),
+-                                               to_string(mk_pp(r, m))));
++                m.raise_exception(concat_diagnostic(
++                    "Argument ",
++                    to_string(mk_pp(args[i], m)),
++                    " at position ",
++                    i,
++                    " has sort ",
++                    to_string(mk_pp(args[i]->get_sort(), m)),
++                    " it does not match declaration ",
++                    to_string(mk_pp(r, m))));
+                 return nullptr;
+             }
+         }
+--- a/src/ast/datatype_decl_plugin.cpp
++++ b/src/ast/datatype_decl_plugin.cpp
+@@ -18,7 +18,6 @@
+ --*/
+ 
+ #include<sstream>
+-#include<format>
+ #include "util/warning.h"
+ #include "ast/array_decl_plugin.h"
+ #include "ast/seq_decl_plugin.h"
+@@ -380,9 +379,11 @@
+                 return nullptr;
+             }
+             if (rng != domain[1]) {
+-                m.raise_exception(std::format("second argument to field update should be {} instead of {}",
+-                                               to_string(mk_ismt2_pp(rng, m)),
+-                                               to_string(mk_ismt2_pp(domain[1], m))));
++                m.raise_exception(concat_diagnostic(
++                    "second argument to field update should be ",
++                    to_string(mk_ismt2_pp(rng, m)),
++                    " instead of ",
++                    to_string(mk_ismt2_pp(domain[1], m))));
+                 return nullptr;
+             }
+             range = domain[0];
+--- a/src/ast/dl_decl_plugin.cpp
++++ b/src/ast/dl_decl_plugin.cpp
+@@ -17,7 +17,6 @@
+ 
+ --*/
+ #include<sstream>
+-#include<format>
+ 
+ #include "ast/ast_pp.h"
+ #include "ast/array_decl_plugin.h"
+@@ -53,7 +52,14 @@
+         if (low <= val && val <= up) {
+             return true;
+         }
+-        m_manager->raise_exception(std::format("{}, value is not within bound {} <= {} <= {}", msg, low, val, up));
++        m_manager->raise_exception(concat_diagnostic(
++            msg,
++            ", value is not within bound ",
++            low,
++            " <= ",
++            val,
++            " <= ",
++            up));
+         return false;
+     }
+ 
+--- a/src/ast/seq_decl_plugin.cpp
++++ b/src/ast/seq_decl_plugin.cpp
+@@ -21,7 +21,6 @@
+ #include "ast/array_decl_plugin.h"
+ #include "ast/ast_pp.h"
+ #include <sstream>
+-#include <format>
+ #include <numeric>
+ 
+ 
+@@ -84,8 +83,12 @@
+     ptr_vector<sort> binding;
+     ast_manager& m = *m_manager;
+     if (dsz == 0) {
+-        m.raise_exception(std::format("Unexpected number of arguments to '{}' at least one argument expected {} given",
+-                                       sig.m_name.str(), dsz));
++        m.raise_exception(concat_diagnostic(
++            "Unexpected number of arguments to '",
++            sig.m_name.str(),
++            "' at least one argument expected ",
++            dsz,
++            " given"));
+     }
+     bool is_match = true;
+     for (unsigned i = 0; is_match && i < dsz; ++i) {
+@@ -102,10 +105,14 @@
+         }
+         std::string range_str;
+         if (range) {
+-            range_str = std::format(" and range: {}", to_string(mk_pp(range, m)));
+-        }
+-        m.raise_exception(std::format("Sort of function '{}' does not match the declared type. Given domain: {}{}",
+-                                       sig.m_name.str(), domain_str, range_str));
++            range_str = concat_diagnostic(" and range: ", to_string(mk_pp(range, m)));
++        }
++        m.raise_exception(concat_diagnostic(
++            "Sort of function '",
++            sig.m_name.str(),
++            "' does not match the declared type. Given domain: ",
++            domain_str,
++            range_str));
+     }
+     range_out = apply_binding(binding, sig.m_range);
+     SASSERT(range_out);
+@@ -115,8 +122,14 @@
+     m_binding.reset();
+     ast_manager& m = *m_manager;
+     if (sig.m_dom.size() != dsz) {
+-        m.raise_exception(std::format("Unexpected number of arguments to '{}' {} arguments expected {} given",
+-                                       sig.m_name.str(), sig.m_dom.size(), dsz));
++        m.raise_exception(concat_diagnostic(
++            "Unexpected number of arguments to '",
++            sig.m_name.str(),
++            "' ",
++            sig.m_dom.size(),
++            " arguments expected ",
++            dsz,
++            " given"));
+     }
+     bool is_match = true;
+     for (unsigned i = 0; is_match && i < dsz; ++i) {
+@@ -132,19 +145,27 @@
+         }
+         std::string range_str;
+         if (range) {
+-            range_str = std::format(" and range: {}", to_string(mk_pp(range, m)));
++            range_str = concat_diagnostic(" and range: ", to_string(mk_pp(range, m)));
+         }
+         std::string expected_domain;
+         for (unsigned i = 0; i < dsz; ++i) {
+             expected_domain += to_string(mk_pp(sig.m_dom[i].get(), m)) + " ";
+         }
+ 
+-        m.raise_exception(std::format("Sort of polymorphic function '{}' does not match the declared type. \nGiven domain: {}{}\nExpected domain: {}",
+-                                       sig.m_name.str(), given_domain, range_str, expected_domain));
++        m.raise_exception(concat_diagnostic(
++            "Sort of polymorphic function '",
++            sig.m_name.str(),
++            "' does not match the declared type. \nGiven domain: ",
++            given_domain,
++            range_str,
++            "\nExpected domain: ",
++            expected_domain));
+     }
+     if (!range && dsz == 0) {
+-        m.raise_exception(std::format("Sort of polymorphic function '{}' is ambiguous. Function takes no arguments and sort of range has not been constrained",
+-                                       sig.m_name.str()));
++        m.raise_exception(concat_diagnostic(
++            "Sort of polymorphic function '",
++            sig.m_name.str(),
++            "' is ambiguous. Function takes no arguments and sort of range has not been constrained"));
+     }
+     range_out = apply_binding(m_binding, sig.m_range);
+     SASSERT(range_out);
+--- a/src/ast/ast_pp.h
++++ b/src/ast/ast_pp.h
+@@ -19,6 +19,9 @@
+ 
+ --*/
+ #pragma once
++
++#include <locale>
++#include <sstream>
+ 
+ #include "ast/ast_smt2_pp.h"
+ 
+@@ -71,7 +74,7 @@
+     return s = s + pp;
+ }
+ 
+-// Helper function to convert streamable objects (like mk_pp) to strings for use with std::format
++// Helper function to convert streamable objects (like mk_pp) to strings
+ template<typename T>
+ inline std::string to_string(T const& obj) {
+     std::ostringstream strm;
+@@ -79,3 +82,11 @@
+     return std::move(strm).str();
+ }
+ 
++// Keep diagnostic formatting available on standard libraries without <format>.
++template<typename... Args>
++inline std::string concat_diagnostic(Args const&... args) {
++    std::ostringstream out;
++    out.imbue(std::locale::classic());
++    (out << ... << args);
++    return std::move(out).str();
++}

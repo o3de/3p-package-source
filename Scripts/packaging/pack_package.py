@@ -85,8 +85,11 @@ def PackageUpFolder(package_folder_path, output_folder):
     temp_package_hash_file = os.path.join(temp_output_path, 'temp_package_hash_' + package_name) # temp file for the hash of the package itself
     temp_package_contents_hash_file_path = os.path.join(temp_output_path, 'temp_package_contents_hash_' + package_name) # temp file for the hash of the package itself
 
-    # using LZMA yields overall best compression for packages tested:
-    compression_level = lzma.PRESET_EXTREME|9
+    # Large SDKs can opt into faster XZ compression without changing the archive format.
+    compression_level = lzma.PRESET_EXTREME | 9
+    if preset := os.environ.get("PACKAGE_XZ_PRESET"):
+        compression_level = int(preset)
+        print(f"    Using XZ preset {compression_level}")
     with tarfile.open(temp_package_file, mode="w:xz", bufsize=_archive_buffer_size, preset=compression_level) as tar:
         print('    Adding files to: "{}"'.format(temp_package_file))
         for individual_file in files_to_add.keys():

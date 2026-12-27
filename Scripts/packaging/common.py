@@ -160,7 +160,6 @@ class CommonUtils():
         file_path = os.path.normpath(file_path)
         original_folder = os.path.dirname(file_path)
         hasher = hashlib.sha256()
-        hash_result = None
         
         # if its a symlink we'll follow the link.  Note that this is what allows
         # the system to work in terms of a windows machine uploading packages made on
@@ -179,11 +178,9 @@ class CommonUtils():
             file_path = resolved_path
 
         with open(file_path, 'rb') as afile:
-            buf = afile.read()
-            hasher.update(buf)
-            hash_result = hasher.hexdigest()
-        
-        return hash_result
+            while chunk := afile.read(1024 * 1024):
+                hasher.update(chunk)
+        return hasher.hexdigest()
     
     @staticmethod
     def VerifyPackageImage(package_image_folder):
