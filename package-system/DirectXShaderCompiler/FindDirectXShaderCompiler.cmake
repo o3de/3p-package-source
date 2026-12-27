@@ -16,21 +16,12 @@ block()
 
     add_library(3rdParty::DirectXShaderCompiler INTERFACE IMPORTED GLOBAL)
     add_library(3rdParty::DxcHost INTERFACE IMPORTED GLOBAL)
-    add_library(3rdParty::Dxcompiler SHARED IMPORTED GLOBAL)
     set(include "${root}/include")
     if(CMAKE_HOST_WIN32)
         set(postfix "$<$<CONFIG:Debug>:_d>")
         set(bin "${root}/bin/$<IF:$<CONFIG:Debug>,Debug,Release>")
         set(runtime "${bin}/dxc.exe" "${bin}/dxcompiler.dll" "${bin}/dxil.dll")
         set(spirv "${root}/lib/SPIRV-Tools${postfix}.lib")
-        set_target_properties(3rdParty::Dxcompiler PROPERTIES
-            IMPORTED_CONFIGURATIONS "RELEASE;DEBUG"
-            MAP_IMPORTED_CONFIG_PROFILE RELEASE
-            IMPORTED_LOCATION_DEBUG "${root}/bin/Debug/dxcompiler.dll"
-            IMPORTED_IMPLIB_DEBUG "${root}/lib/dxcompiler_d.lib"
-            IMPORTED_LOCATION_RELEASE "${root}/bin/Release/dxcompiler.dll"
-            IMPORTED_IMPLIB_RELEASE "${root}/lib/dxcompiler.lib"
-        )
         add_library(3rdParty::DxilHash INTERFACE IMPORTED GLOBAL)
         target_include_directories(3rdParty::DxilHash SYSTEM INTERFACE ${include})
         target_link_libraries(3rdParty::DxilHash INTERFACE "${root}/lib/LLVMDxilHash${postfix}.lib")
@@ -44,10 +35,8 @@ block()
         set(compiler "${root}/lib/libdxcompiler${CMAKE_SHARED_LIBRARY_SUFFIX}")
         set(runtime "${root}/bin/dxc" "${compiler}" "${root}/lib/libdxil${CMAKE_SHARED_LIBRARY_SUFFIX}")
         set(spirv "${root}/lib/libSPIRV-Tools.a")
-        set_target_properties(3rdParty::Dxcompiler PROPERTIES IMPORTED_LOCATION "${compiler}")
     endif()
 
-    target_include_directories(3rdParty::Dxcompiler SYSTEM INTERFACE ${include})
     target_include_directories(3rdParty::DxcHost SYSTEM INTERFACE ${include})
     target_link_libraries(3rdParty::DxcHost INTERFACE "${spirv}" ${CMAKE_DL_LIBS})
     if(COMMAND ly_add_target_files)

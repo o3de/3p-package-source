@@ -70,11 +70,6 @@ if(WIN32)
         DESTINATION "${bin}"
     )
     install(
-        FILES "$<TARGET_LINKER_FILE:dxcompiler>"
-        DESTINATION lib
-        RENAME "dxcompiler${postfix}.lib"
-    )
-    install(
         FILES "$<TARGET_FILE:SPIRV-Tools-static>"
         DESTINATION lib
         RENAME "SPIRV-Tools${postfix}.lib"
