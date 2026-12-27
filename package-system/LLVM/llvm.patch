@@ -253,6 +253,22 @@
  endif()
 
  # By creating clang-tablegen-targets here, subprojects that depend on Clang's
+--- a/clang/include/clang/Basic/Module.h
++++ b/clang/include/clang/Basic/Module.h
+@@ -848,5 +848,5 @@
+   /// Add a child submodule.
+   void addSubmodule(StringRef Name, Module *Submodule) {
+-    auto [It, New] = SubModuleIndex.insert({Name, SubModules.size()});
++    auto [It, New] = SubModuleIndex.insert({Name, static_cast<unsigned>(SubModules.size())});
+     if (New)
+       SubModules.emplace_back();
+@@ -857,5 +857,5 @@
+   void addSubmodule(StringRef Name, ExternalSubmoduleSource *ExternalSource,
+                     uint64_t SubmoduleID) {
+-    auto [It, New] = SubModuleIndex.insert({Name, SubModules.size()});
++    auto [It, New] = SubModuleIndex.insert({Name, static_cast<unsigned>(SubModules.size())});
+     if (New)
+       SubModules.emplace_back();
 --- a/clang/tools/clang-shlib/CMakeLists.txt
 +++ b/clang/tools/clang-shlib/CMakeLists.txt
 @@ -4,6 +4,7 @@
