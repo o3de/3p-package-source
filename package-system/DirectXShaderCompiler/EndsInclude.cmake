@@ -23,8 +23,6 @@ install(
         include/llvm
         include/llvm-c
         "${CMAKE_BINARY_DIR}/include/"
-        external/SPIRV-Tools/include/spirv-tools
-        external/SPIRV-Headers/include/spirv
     DESTINATION include
     COMPONENT Headers
     FILES_MATCHING
@@ -69,21 +67,11 @@ if(WIN32)
             "$<TARGET_PDB_FILE:dxildll>"
         DESTINATION "${bin}"
     )
-    install(
-        FILES "$<TARGET_FILE:SPIRV-Tools-static>"
-        DESTINATION lib
-        RENAME "SPIRV-Tools${postfix}.lib"
-    )
 
     foreach(library LLVMBitReader LLVMBitWriter LLVMCore LLVMDXIL LLVMDxcSupport LLVMDxilContainer LLVMDxilHash LLVMDxilRootSignature LLVMMSSupport LLVMSupport)
         install(FILES "$<TARGET_FILE:${library}>" DESTINATION lib RENAME "${library}${postfix}.lib")
     endforeach()
 else()
-    install(
-        FILES "$<TARGET_FILE:SPIRV-Tools-static>"
-        DESTINATION lib
-    )
-
     # DXC uses the target name (dxildll) for the Unix library ID but writes libdxil.
     get_target_property(dxil_link_flags dxildll LINK_FLAGS)
     string(REPLACE "libdxildll${CMAKE_SHARED_LIBRARY_SUFFIX}" "libdxil${CMAKE_SHARED_LIBRARY_SUFFIX}"

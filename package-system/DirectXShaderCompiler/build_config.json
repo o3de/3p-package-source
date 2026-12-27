@@ -3,7 +3,7 @@
     "git_tag": "v1.8.2505.1",
     "git_commit": "b106a961d09221b3c5bdb37be45b679257da08b8",
     "package_name": "DirectXShaderCompiler",
-    "package_version": "1.8.2505.1-rev1",
+    "package_version": "1.8.2505.1-rev2",
     "package_url": "https://github.com/microsoft/DirectXShaderCompiler",
     "package_license": "NCSA",
     "package_license_file": "LICENSE.TXT",
