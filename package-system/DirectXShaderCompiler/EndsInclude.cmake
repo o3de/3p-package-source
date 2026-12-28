@@ -13,6 +13,20 @@ foreach(directory IN LISTS subdirectories)
     set_property(DIRECTORY "${directory}" PROPERTY EXCLUDE_FROM_ALL TRUE)
 endforeach()
 
+add_custom_target(dxc-package)
+if(WIN32)
+    # Only the static libraries linked into Atom need to match its CRT.
+    foreach(library LLVMBitReader LLVMBitWriter LLVMCore LLVMDXIL LLVMDxcSupport LLVMDxilContainer LLVMDxilHash LLVMDxilRootSignature LLVMMSSupport LLVMSupport)
+        add_dependencies(dxc-package ${library})
+        install(FILES "$<TARGET_FILE:${library}>" DESTINATION lib RENAME "${library}$<$<CONFIG:Debug>:_d>.lib")
+    endforeach()
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        return()
+    endif()
+endif()
+
+add_dependencies(dxc-package dxc dxcompiler dxildll)
+
 # DXC inherits Clang's executable version. Build dxc directly without a versioned symlink.
 set_property(TARGET dxc PROPERTY VERSION)
 
@@ -46,30 +60,10 @@ foreach(project SPIRV-Tools SPIRV-Headers)
 endforeach()
 
 if(WIN32)
-    set(bin "bin/${CMAKE_BUILD_TYPE}")
-    set(postfix "")
-    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-        set(postfix "_d")
-    else()
-        # Embedded debug information keeps the static libraries self-contained.
-        # DXC omits its usual Release linker flags when this format is selected.
-        foreach(target dxc dxcompiler dxildll)
-            target_link_options(${target} PRIVATE /DEBUG:FULL /OPT:REF /OPT:ICF)
-        endforeach()
-    endif()
-    install(
-        FILES
-            "$<TARGET_FILE:dxc>"
-            "$<TARGET_FILE:dxcompiler>"
-            "$<TARGET_FILE:dxildll>"
-            "$<TARGET_PDB_FILE:dxc>"
-            "$<TARGET_PDB_FILE:dxcompiler>"
-            "$<TARGET_PDB_FILE:dxildll>"
-        DESTINATION "${bin}"
-    )
-
-    foreach(library LLVMBitReader LLVMBitWriter LLVMCore LLVMDXIL LLVMDxcSupport LLVMDxilContainer LLVMDxilHash LLVMDxilRootSignature LLVMMSSupport LLVMSupport)
-        install(FILES "$<TARGET_FILE:${library}>" DESTINATION lib RENAME "${library}${postfix}.lib")
+    # DXC omits its usual Release linker flags when using embedded debug information.
+    foreach(target dxc dxcompiler dxildll)
+        target_link_options(${target} PRIVATE /DEBUG:FULL /OPT:REF /OPT:ICF)
+        install(FILES "$<TARGET_FILE:${target}>" "$<TARGET_PDB_FILE:${target}>" DESTINATION bin)
     endforeach()
 else()
     # DXC uses the target name (dxildll) for the Unix library ID but writes libdxil.

@@ -36,9 +36,7 @@
     ],
     "cmake_build_args_common": [
         "--target",
-        "dxc",
-        "dxcompiler",
-        "dxildll"
+        "dxc-package"
     ],
     "Platforms": {
         "Darwin": {
